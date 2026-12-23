@@ -267,16 +267,16 @@ def classify_tg_error(err: Exception):
             UserDeactivatedBanError,
         ),
     ):
-        return ACCOUNT_STATUS_SESSION_LOST, "Ð¡Ð»ÐµÑÐµÐ»Ð° Ð¸Ð»Ð¸ Ð¾ÑÐ¾Ð·Ð²Ð°Ð½Ð° ÑÐµÑÑÐ¸Ñ"
+        return ACCOUNT_STATUS_SESSION_LOST, "ÃÂ¡ÃÂ»ÃÂµÃÂÃÂµÃÂ»ÃÂ° ÃÂ¸ÃÂ»ÃÂ¸ ÃÂ¾ÃÂÃÂ¾ÃÂ·ÃÂ²ÃÂ°ÃÂ½ÃÂ° ÃÂÃÂµÃÂÃÂÃÂ¸ÃÂ"
 
     if isinstance(err, (PeerFloodError, FloodWaitError)):
-        return ACCOUNT_STATUS_SPAM, "Ð¡Ð¿Ð°Ð¼-Ð¾Ð³ÑÐ°Ð½Ð¸ÑÐµÐ½Ð¸Ðµ / ÑÐ»ÑÐ´ Telegram"
+        return ACCOUNT_STATUS_SPAM, "ÃÂ¡ÃÂ¿ÃÂ°ÃÂ¼-ÃÂ¾ÃÂ³ÃÂÃÂ°ÃÂ½ÃÂ¸ÃÂÃÂµÃÂ½ÃÂ¸ÃÂµ / ÃÂÃÂ»ÃÂÃÂ´ Telegram"
 
     low = str(err).lower()
     if any(k in low for k in ("auth_key_unregistered", "session_revoked", "user_deactivated", "not authorized")):
-        return ACCOUNT_STATUS_SESSION_LOST, "Ð¡Ð»ÐµÑÐµÐ»Ð° ÑÐµÑÑÐ¸Ñ"
+        return ACCOUNT_STATUS_SESSION_LOST, "ÃÂ¡ÃÂ»ÃÂµÃÂÃÂµÃÂ»ÃÂ° ÃÂÃÂµÃÂÃÂÃÂ¸ÃÂ"
     if any(k in low for k in ("peer_flood", "floodwait", "spam", "too many requests")):
-        return ACCOUNT_STATUS_SPAM, "Ð¡Ð¿Ð°Ð¼-Ð¾Ð³ÑÐ°Ð½Ð¸ÑÐµÐ½Ð¸Ðµ"
+        return ACCOUNT_STATUS_SPAM, "ÃÂ¡ÃÂ¿ÃÂ°ÃÂ¼-ÃÂ¾ÃÂ³ÃÂÃÂ°ÃÂ½ÃÂ¸ÃÂÃÂµÃÂ½ÃÂ¸ÃÂµ"
 
     return None, str(err)[:160]
 
@@ -287,9 +287,9 @@ async def check_and_sync_account(acc_row: dict, client_key: str) -> dict:
     session_str = decrypt_secret(acc_row.get("session_string") or "")
 
     if not session_str:
-        set_tg_account_status(acc_id, ACCOUNT_STATUS_SESSION_LOST, "ÐÑÑÑÐ°Ñ ÑÑÑÐ¾ÐºÐ° ÑÐµÑÑÐ¸Ð¸")
-        log_warn(f"ÐÐºÐºÐ°ÑÐ½Ñ {phone}: ÑÐµÑÑÐ¸Ñ Ð¿ÑÑÑÐ° -> {ACCOUNT_STATUS_SESSION_LOST}")
-        return {**acc_row, "status": ACCOUNT_STATUS_SESSION_LOST, "status_reason": "ÐÑÑÑÐ°Ñ ÑÑÑÐ¾ÐºÐ° ÑÐµÑÑÐ¸Ð¸", "client": None}
+        set_tg_account_status(acc_id, ACCOUNT_STATUS_SESSION_LOST, "ÃÂÃÂÃÂÃÂÃÂ°ÃÂ ÃÂÃÂÃÂÃÂ¾ÃÂºÃÂ° ÃÂÃÂµÃÂÃÂÃÂ¸ÃÂ¸")
+        log_warn(f"ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ {phone}: ÃÂÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ¿ÃÂÃÂÃÂÃÂ° -> {ACCOUNT_STATUS_SESSION_LOST}")
+        return {**acc_row, "status": ACCOUNT_STATUS_SESSION_LOST, "status_reason": "ÃÂÃÂÃÂÃÂÃÂ°ÃÂ ÃÂÃÂÃÂÃÂ¾ÃÂºÃÂ° ÃÂÃÂµÃÂÃÂÃÂ¸ÃÂ¸", "client": None}
 
     proxy_cfg = get_account_proxy_tuple(acc_row)
     client = TelegramClient(StringSession(session_str), API_ID, API_HASH, proxy=proxy_cfg)
@@ -297,19 +297,19 @@ async def check_and_sync_account(acc_row: dict, client_key: str) -> dict:
         await client.connect()
         if not await client.is_user_authorized():
             await client.disconnect()
-            set_tg_account_status(acc_id, ACCOUNT_STATUS_SESSION_LOST, "Ð¡ÐµÑÑÐ¸Ñ Ð½Ðµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½Ð°")
+            set_tg_account_status(acc_id, ACCOUNT_STATUS_SESSION_LOST, "ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ½ÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ÃÂ°")
             add_site_notification(
                 client_key,
-                "Ð¡Ð»ÐµÑÐµÐ»Ð° ÑÐµÑÑÐ¸Ñ",
-                f"ÐÐºÐºÐ°ÑÐ½Ñ {phone} Ð¿Ð¾ÑÐµÑÑÐ» Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð°ÑÐ¸Ñ.",
+                "ÃÂ¡ÃÂ»ÃÂµÃÂÃÂµÃÂ»ÃÂ° ÃÂÃÂµÃÂÃÂÃÂ¸ÃÂ",
+                f"ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ {phone} ÃÂ¿ÃÂ¾ÃÂÃÂµÃÂÃÂÃÂ» ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ°ÃÂÃÂ¸ÃÂ.",
                 level="error",
             )
-            log_warn(f"ÐÐºÐºÐ°ÑÐ½Ñ {phone}: Ð½Ðµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½ -> {ACCOUNT_STATUS_SESSION_LOST}")
-            return {**acc_row, "status": ACCOUNT_STATUS_SESSION_LOST, "status_reason": "Ð¡ÐµÑÑÐ¸Ñ Ð½Ðµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½Ð°", "client": None}
+            log_warn(f"ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ {phone}: ÃÂ½ÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ -> {ACCOUNT_STATUS_SESSION_LOST}")
+            return {**acc_row, "status": ACCOUNT_STATUS_SESSION_LOST, "status_reason": "ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ½ÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ÃÂ°", "client": None}
 
-        set_tg_account_status(acc_id, ACCOUNT_STATUS_ACTIVE, "Ð¡ÐµÑÑÐ¸Ñ Ð°ÐºÑÐ¸Ð²Ð½Ð°")
-        log_ok(f"ÐÐºÐºÐ°ÑÐ½Ñ {phone}: {ACCOUNT_STATUS_ACTIVE}")
-        return {**acc_row, "status": ACCOUNT_STATUS_ACTIVE, "status_reason": "Ð¡ÐµÑÑÐ¸Ñ Ð°ÐºÑÐ¸Ð²Ð½Ð°", "client": client}
+        set_tg_account_status(acc_id, ACCOUNT_STATUS_ACTIVE, "ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ°ÃÂºÃÂÃÂ¸ÃÂ²ÃÂ½ÃÂ°")
+        log_ok(f"ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ {phone}: {ACCOUNT_STATUS_ACTIVE}")
+        return {**acc_row, "status": ACCOUNT_STATUS_ACTIVE, "status_reason": "ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ°ÃÂºÃÂÃÂ¸ÃÂ²ÃÂ½ÃÂ°", "client": client}
 
     except Exception as e:
         try:
@@ -322,13 +322,13 @@ async def check_and_sync_account(acc_row: dict, client_key: str) -> dict:
             add_site_notification(
                 client_key,
                 mapped_status,
-                f"ÐÐºÐºÐ°ÑÐ½Ñ {phone}: {reason}",
+                f"ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ {phone}: {reason}",
                 level="error",
             )
-            log_warn(f"ÐÐºÐºÐ°ÑÐ½Ñ {phone}: {reason} -> {mapped_status}")
+            log_warn(f"ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ {phone}: {reason} -> {mapped_status}")
             return {**acc_row, "status": mapped_status, "status_reason": reason, "client": None}
 
-        log_err(f"ÐÐºÐºÐ°ÑÐ½Ñ {phone}: Ð¾ÑÐ¸Ð±ÐºÐ° Ð¿ÑÐ¾Ð²ÐµÑÐºÐ¸ ({reason})")
+        log_err(f"ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ {phone}: ÃÂ¾ÃÂÃÂ¸ÃÂ±ÃÂºÃÂ° ÃÂ¿ÃÂÃÂ¾ÃÂ²ÃÂµÃÂÃÂºÃÂ¸ ({reason})")
         return {**acc_row, "status_reason": reason, "client": None}
 
 
@@ -346,14 +346,14 @@ def notify_user_sync(client_key: str, message: str, level: str = "info"):
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     payload = urllib.parse.urlencode({
         "chat_id": int(tg_id),
-        "text": f"ð GHOSTCORE\n\n{message}",
+        "text": f"Ã°ÂÂÂ GHOSTCORE\n\n{message}",
     }).encode("utf-8")
     try:
         req = urllib.request.Request(url, data=payload, method="POST")
         with urllib.request.urlopen(req, timeout=5) as resp:
             resp.read()
     except Exception as e:
-        log_err(f"Ð£Ð²ÐµÐ´Ð¾Ð¼Ð»ÐµÐ½Ð¸Ðµ Ð² Ð±Ð¾Ñ Ð½Ðµ Ð¾ÑÐ¿ÑÐ°Ð²Ð»ÐµÐ½Ð¾: {e}")
+        log_err(f"ÃÂ£ÃÂ²ÃÂµÃÂ´ÃÂ¾ÃÂ¼ÃÂ»ÃÂµÃÂ½ÃÂ¸ÃÂµ ÃÂ² ÃÂ±ÃÂ¾ÃÂ ÃÂ½ÃÂµ ÃÂ¾ÃÂÃÂ¿ÃÂÃÂ°ÃÂ²ÃÂ»ÃÂµÃÂ½ÃÂ¾: {e}")
 
 
 def init_banners_table():
@@ -400,7 +400,7 @@ def init_pulse_table():
         """
         CREATE TABLE IF NOT EXISTS live_pulse (
             id INTEGER PRIMARY KEY CHECK (id = 1),
-            status_text TEXT NOT NULL DEFAULT 'ONLINE // Ð¡ÐÐ¡Ð¢ÐÐÐ ÐÐÐ¢ÐÐÐÐ',
+            status_text TEXT NOT NULL DEFAULT 'ONLINE // ÃÂ¡ÃÂÃÂ¡ÃÂ¢ÃÂÃÂÃÂ ÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ',
             badge_type TEXT NOT NULL DEFAULT 'live',
             updated_at REAL NOT NULL DEFAULT 0
         )
@@ -409,7 +409,7 @@ def init_pulse_table():
     db.execute(
         """
         INSERT OR IGNORE INTO live_pulse (id, status_text, badge_type, updated_at)
-        VALUES (1, 'ONLINE // Ð¡ÐÐ¡Ð¢ÐÐÐ ÐÐÐ¢ÐÐÐÐ', 'live', ?)
+        VALUES (1, 'ONLINE // ÃÂ¡ÃÂÃÂ¡ÃÂ¢ÃÂÃÂÃÂ ÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ', 'live', ?)
         """,
         (time.time(),),
     )
@@ -428,7 +428,7 @@ def get_live_pulse() -> dict:
     ).fetchone()
     db.close()
     if not row:
-        return {"status_text": "ONLINE // Ð¡ÐÐ¡Ð¢ÐÐÐ ÐÐÐ¢ÐÐÐÐ", "badge_type": "live", "updated_at": 0}
+        return {"status_text": "ONLINE // ÃÂ¡ÃÂÃÂ¡ÃÂ¢ÃÂÃÂÃÂ ÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ", "badge_type": "live", "updated_at": 0}
     return dict(row)
 
 
@@ -448,7 +448,7 @@ def admin_update_pulse(
 
     allowed = {"live", "drop", "event", "alert"}
     clean_badge = badge_type if badge_type in allowed else "live"
-    clean_text = status_text.strip()[:120] or "ONLINE // Ð¡ÐÐ¡Ð¢ÐÐÐ ÐÐÐ¢ÐÐÐÐ"
+    clean_text = status_text.strip()[:120] or "ONLINE // ÃÂ¡ÃÂÃÂ¡ÃÂ¢ÃÂÃÂÃÂ ÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ"
 
     init_pulse_table()
     db = get_db()
@@ -462,7 +462,7 @@ def admin_update_pulse(
     )
     db.commit()
     db.close()
-    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%9F%D1%83%D0%BB%D1%8C%D1%81%20%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D1%91%D0%BD", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=ÃÂÃÂÃÂ»ÃÂÃÂ+ÃÂ¾ÃÂ±ÃÂ½ÃÂ¾ÃÂ²ÃÂ»ÃÂÃÂ½", status_code=303)
 
 
 def get_active_home_banners() -> List[dict]:
@@ -686,7 +686,7 @@ async def check_single_account(request: Request, acc_id: int = Form(...)):
     db.close()
 
     if not row:
-        return RedirectResponse(url="/cabinet?message=%D0%90%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82 Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½", status_code=303)
+        return RedirectResponse(url="/cabinet?message=ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂ½ÃÂµ ÃÂ½ÃÂ°ÃÂ¹ÃÂ´ÃÂµÃÂ½", status_code=303)
 
     checked = await check_and_sync_account(dict(row), client_key)
     if checked.get("client"):
@@ -695,10 +695,10 @@ async def check_single_account(request: Request, acc_id: int = Form(...)):
         except Exception:
             pass
 
-    status_label = checked.get("status") or "ÐÐµÐ¸Ð·Ð²ÐµÑÑÐ½Ð¾"
+    status_label = checked.get("status") or "ÃÂÃÂµÃÂ¸ÃÂ·ÃÂ²ÃÂµÃÂÃÂÃÂ½ÃÂ¾"
     reason_part = f" ({checked['status_reason']})" if checked.get("status_reason") else ""
-    msg = urllib.parse.quote(f"Ð¡ÑÐ°ÑÑÑ Ð°ÐºÐºÐ°ÑÐ½ÑÐ°: {status_label}{reason_part}")
-    return RedirectResponse(url=f"/cabinet?message=%7Bmsg}#accounts", status_code=303)
+    msg = urllib.parse.quote(f"ÃÂ¡ÃÂÃÂ°ÃÂÃÂÃÂ ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂÃÂ°: {status_label}{reason_part}")
+    return RedirectResponse(url=f"/cabinet?message={msg}#accounts", status_code=303)
 
 
 @app.get("/api/notifications")
@@ -768,7 +768,7 @@ async def admin_add_banner(
     db.commit()
     db.close()
 
-    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%91%D0%B0%D0%BD%D0%BD%D0%B5%D1%80%20%D0%B4%D0%BE%D0%B1%D0%B0%D0%B2%D0%BB%D0%B5%D0%BD", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=ÃÂÃÂ°ÃÂ½ÃÂ½ÃÂµÃÂ+ÃÂ´ÃÂ¾ÃÂ±ÃÂ°ÃÂ²ÃÂ»ÃÂµÃÂ½", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/banners/toggle")
@@ -784,7 +784,7 @@ async def admin_toggle_banner(request: Request, banner_id: int = Form(...)):
         db.execute("UPDATE home_banners SET is_active = ? WHERE id = ?", (next_val, banner_id))
         db.commit()
     db.close()
-    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%A1%D1%82%D0%B0%D1%82%D1%83%D1%81%20%D0%B1%D0%B0%D0%BD%D0%BD%D0%B5%D1%80%D0%B0%20%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D1%91%D0%BD", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=ÃÂ¡ÃÂÃÂ°ÃÂÃÂÃÂ+ÃÂ±ÃÂ°ÃÂ½ÃÂ½ÃÂµÃÂÃÂ°+ÃÂ¾ÃÂ±ÃÂ½ÃÂ¾ÃÂ²ÃÂ»ÃÂÃÂ½", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/banners/delete")
@@ -805,7 +805,7 @@ async def admin_delete_banner(request: Request, banner_id: int = Form(...)):
     db.execute("DELETE FROM home_banners WHERE id = ?", (banner_id,))
     db.commit()
     db.close()
-    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%91%D0%B0%D0%BD%D0%BD%D0%B5%D1%80%20%D1%83%D0%B4%D0%B0%D0%BB%D1%91%D0%BD", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=ÃÂÃÂ°ÃÂ½ÃÂ½ÃÂµÃÂ+ÃÂÃÂ´ÃÂ°ÃÂ»ÃÂÃÂ½", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/banner/disable")
@@ -821,7 +821,7 @@ def admin_disable_legacy_banner(request: Request):
         url=current_banner.get("url") or "",
         image_url=current_banner.get("image_url") or "",
     )
-    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%A1%D1%82%D0%B0%D1%80%D1%8B%D0%B9%20%D0%B1%D0%B0%D0%BD%D0%BD%D0%B5%D1%80%20%D0%BE%D1%82%D0%BA%D0%BB%D1%8E%D1%87%D1%91%D0%BD", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=ÃÂ¡ÃÂÃÂ°ÃÂÃÂÃÂ¹+ÃÂ±ÃÂ°ÃÂ½ÃÂ½ÃÂµÃÂ+ÃÂ¾ÃÂÃÂºÃÂ»ÃÂÃÂÃÂÃÂ½", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/banner/clear-legacy")
@@ -845,7 +845,7 @@ def admin_clear_legacy_banner(request: Request):
         url="",
         image_url="",
     )
-    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%A1%D1%82%D0%B0%D1%80%D1%8B%D0%B9%20%D0%B1%D0%B0%D0%BD%D0%BD%D0%B5%D1%80%20%D0%BE%D1%87%D0%B8%D1%89%D0%B5%D0%BD", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=ÃÂ¡ÃÂÃÂ°ÃÂÃÂÃÂ¹+ÃÂ±ÃÂ°ÃÂ½ÃÂ½ÃÂµÃÂ+ÃÂ¾ÃÂÃÂ¸ÃÂÃÂµÃÂ½", status_code=303)
 
 
 @app.get("/api/profile")
@@ -873,13 +873,13 @@ def api_get_profile(request: Request):
 async def update_profile_route(request: Request):
     client_key = get_session_key_from_request(request)
     if not get_authorized_client(client_key):
-        return RedirectResponse(url="/?error=ÐÐ¾ÑÑÑÐ¿+Ð·Ð°Ð±Ð»Ð¾ÐºÐ¸ÑÐ¾Ð²Ð°Ð½", status_code=303)
+        return RedirectResponse(url="/?error=ÃÂÃÂ¾ÃÂÃÂÃÂÃÂ¿+ÃÂ·ÃÂ°ÃÂ±ÃÂ»ÃÂ¾ÃÂºÃÂ¸ÃÂÃÂ¾ÃÂ²ÃÂ°ÃÂ½", status_code=303)
     form = await request.form()
     new_name = str(form.get("client_name", "")).strip()[:40]
     new_status = str(form.get("status_text", ""))[:80]
 
     if client_key == GUEST_KEY:
-        return RedirectResponse(url="/cabinet?message=ÐÑÐ¾ÑÐ¸Ð»Ñ+ÑÐ¾ÑÑÐ°Ð½ÑÐ½#profile", status_code=303)
+        return RedirectResponse(url="/cabinet?message=ÃÂÃÂÃÂ¾ÃÂÃÂ¸ÃÂ»ÃÂ+ÃÂÃÂ¾ÃÂÃÂÃÂ°ÃÂ½ÃÂÃÂ½#profile", status_code=303)
 
     profile = get_client_profile(client_key) or {}
     if new_name:
@@ -890,10 +890,10 @@ async def update_profile_route(request: Request):
         ).fetchone()
         db.close()
         if dup:
-            return RedirectResponse(url="/cabinet?message=%D0%AD%D1%82%D0%BE%20%D0%B8%D0%BC%D1%8F%20%D1%83%D0%B6%D0%B5%20%D0%B7%D0%B0%D0%BD%D1%8F%D1%82%D0%BE%23profile", status_code=303)
+            return RedirectResponse(url="/cabinet?message=ÃÂ­ÃÂÃÂ¾+ÃÂ¸ÃÂ¼ÃÂ+ÃÂÃÂ¶ÃÂµ+ÃÂ·ÃÂ°ÃÂ½ÃÂÃÂÃÂ¾#profile", status_code=303)
 
     update_client_profile(client_key, new_name or profile.get("client_name", ""), new_status)
-    return RedirectResponse(url="/cabinet?message=ÐÑÐ¾ÑÐ¸Ð»Ñ+ÑÐ¾ÑÑÐ°Ð½ÑÐ½#profile", status_code=303)
+    return RedirectResponse(url="/cabinet?message=ÃÂÃÂÃÂ¾ÃÂÃÂ¸ÃÂ»ÃÂ+ÃÂÃÂ¾ÃÂÃÂÃÂ°ÃÂ½ÃÂÃÂ½#profile", status_code=303)
 
 
 @app.websocket("/ws/chat")
@@ -918,7 +918,7 @@ async def websocket_chat(websocket: WebSocket):
             if not fresh_user:
                 await websocket.send_json({
                     "type": "system",
-                    "text": "ÐÐ°Ñ Ð°ÐºÐºÐ°ÑÐ½Ñ Ð·Ð°Ð±Ð»Ð¾ÐºÐ¸ÑÐ¾Ð²Ð°Ð½.",
+                    "text": "ÃÂÃÂ°ÃÂ ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂ·ÃÂ°ÃÂ±ÃÂ»ÃÂ¾ÃÂºÃÂ¸ÃÂÃÂ¾ÃÂ²ÃÂ°ÃÂ½.",
                 })
                 await websocket.close(code=1008)
                 return
@@ -926,7 +926,7 @@ async def websocket_chat(websocket: WebSocket):
             if int(fresh_user.get("is_muted") or 0) == 1:
                 await websocket.send_json({
                     "type": "system",
-                    "text": "ÐÑ Ð·Ð°Ð¼ÑÑÐµÐ½Ñ Ð² ÑÐ°ÑÐµ Ð°Ð´Ð¼Ð¸Ð½Ð¸ÑÑÑÐ°ÑÐ¾ÑÐ¾Ð¼.",
+                    "text": "ÃÂÃÂ ÃÂ·ÃÂ°ÃÂ¼ÃÂÃÂÃÂµÃÂ½ÃÂ ÃÂ² ÃÂÃÂ°ÃÂÃÂµ ÃÂ°ÃÂ´ÃÂ¼ÃÂ¸ÃÂ½ÃÂ¸ÃÂÃÂÃÂÃÂ°ÃÂÃÂ¾ÃÂÃÂ¾ÃÂ¼.",
                 })
                 continue
 
@@ -945,14 +945,14 @@ async def websocket_chat(websocket: WebSocket):
     except WebSocketDisconnect:
         chat_manager.disconnect(websocket)
     except Exception as e:
-        log_warn(f"WebSocket ÑÐ°Ñ Ð¾ÑÐºÐ»ÑÑÑÐ½: {e}")
+        log_warn(f"WebSocket ÃÂÃÂ°ÃÂ ÃÂ¾ÃÂÃÂºÃÂ»ÃÂÃÂÃÂÃÂ½: {e}")
         chat_manager.disconnect(websocket)
 
 
 @app.post(f"{SECRET_PATH}/banner/update")
 async def admin_update_banner(
     request: Request,
-    title: str = Form("ÐÑÐ¾Ð¼Ð¾"),
+    title: str = Form("ÃÂÃÂÃÂ¾ÃÂ¼ÃÂ¾"),
     text: str = Form(""),
     url: str = Form(""),
     duration_sec: int = Form(8),
@@ -978,7 +978,7 @@ async def admin_update_banner(
 
     update_banner_db(
         is_active=is_active,
-        title=title.strip()[:80] or "ÐÑÐ¾Ð¼Ð¾",
+        title=title.strip()[:80] or "ÃÂÃÂÃÂ¾ÃÂ¼ÃÂ¾",
         text=text.strip()[:300],
         url=url.strip()[:300],
         image_url=new_image_url,
@@ -994,7 +994,7 @@ async def admin_update_banner(
             VALUES (?, ?, ?, ?, ?, 1, ?)
             """,
             (
-                title.strip()[:80] or "ÐÑÐ¾Ð¼Ð¾",
+                title.strip()[:80] or "ÃÂÃÂÃÂ¾ÃÂ¼ÃÂ¾",
                 text.strip()[:300],
                 url.strip()[:300],
                 new_image_url or "",
@@ -1005,7 +1005,7 @@ async def admin_update_banner(
         db.commit()
         db.close()
 
-    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%91%D0%B0%D0%BD%D0%BD%D0%B5%D1%80%20%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D1%91%D0%BD", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=ÃÂÃÂ°ÃÂ½ÃÂ½ÃÂµÃÂ+ÃÂ¾ÃÂ±ÃÂ½ÃÂ¾ÃÂ²ÃÂ»ÃÂÃÂ½", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/banner/clear-image")
@@ -1029,7 +1029,7 @@ def admin_clear_banner_image(request: Request):
         url=current_banner.get("url", ""),
         image_url="",
     )
-    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%9A%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%BA%D0%B0%20%D1%83%D0%B4%D0%B0%D0%BB%D0%B5%D0%BD%D0%B0", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=ÃÂÃÂ°ÃÂÃÂÃÂ¸ÃÂ½ÃÂºÃÂ°+ÃÂÃÂ´ÃÂ°ÃÂ»ÃÂµÃÂ½ÃÂ°", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/chat/clear")
@@ -1039,7 +1039,7 @@ async def admin_clear_chat(request: Request):
 
     clear_chat_messages_db()
     await chat_manager.broadcast({"type": "clear"})
-    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%A7%D0%B0%D1%82%20%D0%BE%D1%87%D0%B8%D1%89%D0%B5%D0%BD", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=ÃÂ§ÃÂ°ÃÂ+ÃÂ¾ÃÂÃÂ¸ÃÂÃÂµÃÂ½", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/chat/delete")
@@ -1049,7 +1049,7 @@ async def admin_delete_chat_message(request: Request, msg_id: int = Form(...)):
 
     delete_chat_message_db(msg_id)
     await chat_manager.broadcast({"type": "delete", "id": msg_id})
-    return RedirectResponse(url=f"{SECRET_ADMIN_PATH}?message=%D0%A1%D0%BE%D0%BE%D0%B1%D1%89%D0%B5%D0%BD%D0%B8%D0%B5%20%D1%83%D0%B4%D0%B0%D0%BB%D0%B5%D0%BD%D0%BE", status_code=303)
+    return RedirectResponse(url=f"{SECRET_ADMIN_PATH}?message=ÃÂ¡ÃÂ¾ÃÂ¾ÃÂ±ÃÂÃÂµÃÂ½ÃÂ¸ÃÂµ+ÃÂÃÂ´ÃÂ°ÃÂ»ÃÂµÃÂ½ÃÂ¾", status_code=303)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -1061,15 +1061,15 @@ def home_page(request: Request, error: str = None):
 
     drawer_links = (
         """
-        <a href="/cabinet" class="drawer-link drawer-hot">ÐÐ¸ÑÐ½ÑÐ¹ ÐºÐ°Ð±Ð¸Ð½ÐµÑ</a>
-        <a href="/cabinet#spammer" class="drawer-link">Ð¡Ð¿Ð°Ð¼ÐµÑ</a>
-        <a href="/cabinet#inviter" class="drawer-link">ÐÐ½Ð²Ð°Ð¹ÑÐµÑ</a>
-        <a href="/cabinet#parser" class="drawer-link">ÐÐ°ÑÑÐµÑ</a>
-        <a href="/logout-client" class="drawer-link drawer-dim">ÐÑÐ¹ÑÐ¸ Ð¸Ð· Ð°ÐºÐºÐ°ÑÐ½ÑÐ°</a>
+        <a href="/cabinet" class="drawer-link drawer-hot">ÃÂÃÂ¸ÃÂÃÂ½ÃÂÃÂ¹ ÃÂºÃÂ°ÃÂ±ÃÂ¸ÃÂ½ÃÂµÃÂ</a>
+        <a href="/cabinet#spammer" class="drawer-link">ÃÂ¡ÃÂ¿ÃÂ°ÃÂ¼ÃÂµÃÂ</a>
+        <a href="/cabinet#inviter" class="drawer-link">ÃÂÃÂ½ÃÂ²ÃÂ°ÃÂ¹ÃÂÃÂµÃÂ</a>
+        <a href="/cabinet#parser" class="drawer-link">ÃÂÃÂ°ÃÂÃÂÃÂµÃÂ</a>
+        <a href="/logout-client" class="drawer-link drawer-dim">ÃÂÃÂÃÂ¹ÃÂÃÂ¸ ÃÂ¸ÃÂ· ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂÃÂ°</a>
         """
         if is_auth else
         """
-        <a href="/cabinet" class="drawer-link drawer-hot" onclick="closeDrawer()">ÐÑÐ¾Ð´ / Ð ÐµÐ³Ð¸ÑÑÑÐ°ÑÐ¸Ñ</a>
+        <a href="/cabinet" class="drawer-link drawer-hot" onclick="closeDrawer()">ÃÂÃÂÃÂ¾ÃÂ´ / ÃÂ ÃÂµÃÂ³ÃÂ¸ÃÂÃÂÃÂÃÂ°ÃÂÃÂ¸ÃÂ</a>
         """
     )
 
@@ -1081,7 +1081,7 @@ def home_page(request: Request, error: str = None):
             <div id="chat-box" class="tx-list"></div>
             <form id="chat-form" class="tx-form">
                 <input id="chat-input" type="text" class="field-box" placeholder="Type your message..." autocomplete="off" required>
-                <button type="submit" class="btn-send" aria-label="ÐÑÐ¿ÑÐ°Ð²Ð¸ÑÑ">â¤</button>
+                <button type="submit" class="btn-send" aria-label="ÃÂÃÂÃÂ¿ÃÂÃÂ°ÃÂ²ÃÂ¸ÃÂÃÂ">Ã¢ÂÂ¤</button>
             </form>
         </section>
         """
@@ -1091,13 +1091,13 @@ def home_page(request: Request, error: str = None):
             <div class="frame-title">ACCESS KEY REQUIRED</div>
             {err_html}
             <form method="post" action="/login" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
-                <input type="text" name="key_code" class="field-box" placeholder="ÐÐ²ÐµÐ´Ð¸ÑÐµ ÐºÐ»ÑÑ Ð´Ð¾ÑÑÑÐ¿Ð°" required>
-                <button type="submit" class="btn-submit" style="width:100%;">ÐÐÐÐ¢Ð ÐÐ ÐÐÐ®Ð§Ð£</button>
+                <input type="text" name="key_code" class="field-box" placeholder="ÃÂÃÂ²ÃÂµÃÂ´ÃÂ¸ÃÂÃÂµ ÃÂºÃÂ»ÃÂÃÂ ÃÂ´ÃÂ¾ÃÂÃÂÃÂÃÂ¿ÃÂ°" required>
+                <button type="submit" class="btn-submit" style="width:100%;">ÃÂÃÂÃÂÃÂ¢ÃÂ ÃÂÃÂ ÃÂÃÂÃÂ®ÃÂ§ÃÂ£</button>
             </form>
-            <div class="or-line">ÐÐÐ Ð¡ÐÐÐÐÐ¢Ð¬ ÐÐÐÐ«Ð ÐÐÐ®Ð§</div>
+            <div class="or-line">ÃÂÃÂÃÂ ÃÂ¡ÃÂÃÂÃÂÃÂÃÂ¢ÃÂ¬ ÃÂÃÂÃÂÃÂ«ÃÂ ÃÂÃÂÃÂ®ÃÂ§</div>
             <form method="post" action="/register" style="display:flex;flex-direction:column;gap:8px;">
-                <input type="text" name="client_name" class="field-box" placeholder="ÐÐ°ÑÐµ Ð¸Ð¼Ñ / Ð½Ð¸Ðº" required>
-                <button type="submit" class="btn-ghost" style="width:100%;">Ð ÐÐÐÐ¡Ð¢Ð ÐÐ¦ÐÐ¯</button>
+                <input type="text" name="client_name" class="field-box" placeholder="ÃÂÃÂ°ÃÂÃÂµ ÃÂ¸ÃÂ¼ÃÂ / ÃÂ½ÃÂ¸ÃÂº" required>
+                <button type="submit" class="btn-ghost" style="width:100%;">ÃÂ ÃÂÃÂÃÂÃÂ¡ÃÂ¢ÃÂ ÃÂÃÂ¦ÃÂÃÂ¯</button>
             </form>
         </section>
         """
@@ -1151,7 +1151,7 @@ def home_page(request: Request, error: str = None):
                 if (data.pulse) renderPulse(data.pulse);
                 startBannerRotation(Array.isArray(data.banners) ? data.banners : []);
                 if (data.is_muted) {
-                    showChatNotice("ÐÑ Ð·Ð°Ð¼ÑÑÐµÐ½Ñ Ð² ÑÐ°ÑÐµ Ð°Ð´Ð¼Ð¸Ð½Ð¸ÑÑÑÐ°ÑÐ¾ÑÐ¾Ð¼.");
+                    showChatNotice("ÃÂÃÂ ÃÂ·ÃÂ°ÃÂ¼ÃÂÃÂÃÂµÃÂ½ÃÂ ÃÂ² ÃÂÃÂ°ÃÂÃÂµ ÃÂ°ÃÂ´ÃÂ¼ÃÂ¸ÃÂ½ÃÂ¸ÃÂÃÂÃÂÃÂ°ÃÂÃÂ¾ÃÂÃÂ¾ÃÂ¼.");
                 } else {
                     showChatNotice("");
                 }
@@ -1171,7 +1171,7 @@ def home_page(request: Request, error: str = None):
             try {
                 const payload = JSON.parse(event.data);
                 if (payload.type === "system") {
-                    showChatNotice(payload.text || "ÐÐ³ÑÐ°Ð½Ð¸ÑÐµÐ½Ð¸Ðµ ÑÐ°ÑÐ°.");
+                    showChatNotice(payload.text || "ÃÂÃÂ³ÃÂÃÂ°ÃÂ½ÃÂ¸ÃÂÃÂµÃÂ½ÃÂ¸ÃÂµ ÃÂÃÂ°ÃÂÃÂ°.");
                     return;
                 }
                 if (payload.type === "clear") { if (chatBox) chatBox.innerHTML = ""; return; }
@@ -1310,16 +1310,16 @@ def home_page(request: Request, error: str = None):
                 <span class="logo-title" style="font-size: 15px;">GHOSTCORE</span>
                 <button type="button" class="drawer-close" onclick="closeDrawer()">Ã¢ÂÂ</button>
             </div>
-            <div class="drawer-cap">ÐÐ°Ð²Ð¸Ð³Ð°ÑÐ¸Ñ</div>
-            <a href="/" class="drawer-link" onclick="closeDrawer()">ÐÐ»Ð°Ð²Ð½Ð°Ñ</a>
+            <div class="drawer-cap">ÃÂÃÂ°ÃÂ²ÃÂ¸ÃÂ³ÃÂ°ÃÂÃÂ¸ÃÂ</div>
+            <a href="/" class="drawer-link" onclick="closeDrawer()">ÃÂÃÂ»ÃÂ°ÃÂ²ÃÂ½ÃÂ°ÃÂ</a>
             {drawer_links}
         </aside>
 
         <div class="shell">
             <header class="nav-bar">
-                <button type="button" class="burger-btn" aria-label="ÐÐµÐ½Ñ" onclick="openDrawer()"><span></span><span></span><span></span></button>
+                <button type="button" class="burger-btn" aria-label="ÃÂÃÂµÃÂ½ÃÂ" onclick="openDrawer()"><span></span><span></span><span></span></button>
                 <div class="logo-title">GHOSTCORE</div>
-                <a href="/cabinet" class="avatar-btn" title="ÐÐ°Ð±Ð¸Ð½ÐµÑ">ð¤</a>
+                <a href="/cabinet" class="avatar-btn" title="ÃÂÃÂ°ÃÂ±ÃÂ¸ÃÂ½ÃÂµÃÂ">Ã°ÂÂÂ¤</a>
             </header>
 
             <div class="top-zone">
@@ -1400,11 +1400,11 @@ def register_client(request: Request, client_name: str = Form(...), tg_user_id: 
     ip = get_client_ip(request.headers, request.client.host if request.client else None)
     allowed, wait_sec = check_rate_limit(f"register:{ip}", max_attempts=5, window_sec=120, block_sec=300)
     if not allowed:
-        return RedirectResponse(url=f"/?error=Ð¡Ð»Ð¸ÑÐºÐ¾Ð¼+Ð¼Ð½Ð¾Ð³Ð¾+Ð·Ð°Ð¿ÑÐ¾ÑÐ¾Ð².+ÐÐ´Ð¸ÑÐµ+{wait_sec}+ÑÐµÐº", status_code=303)
+        return RedirectResponse(url=f"/?error=ÃÂ¡ÃÂ»ÃÂ¸ÃÂÃÂºÃÂ¾ÃÂ¼+ÃÂ¼ÃÂ½ÃÂ¾ÃÂ³ÃÂ¾+ÃÂ·ÃÂ°ÃÂ¿ÃÂÃÂ¾ÃÂÃÂ¾ÃÂ².+ÃÂÃÂ´ÃÂ¸ÃÂÃÂµ+{wait_sec}+ÃÂÃÂµÃÂº", status_code=303)
 
     clean_name = client_name.strip()[:40]
     if not clean_name:
-        return RedirectResponse(url="/?error=ÐÐ²ÐµÐ´Ð¸ÑÐµ Ð¸Ð¼Ñ", status_code=303)
+        return RedirectResponse(url="/?error=ÃÂÃÂ²ÃÂµÃÂ´ÃÂ¸ÃÂÃÂµ ÃÂ¸ÃÂ¼ÃÂ", status_code=303)
 
     clean_tg_id = int(tg_user_id.strip()) if tg_user_id.strip().isdigit() else None
 
@@ -1418,7 +1418,7 @@ def register_client(request: Request, client_name: str = Form(...), tg_user_id: 
     if existing:
         db.close()
         record_failed_attempt(f"register:{ip}")
-        return RedirectResponse(url="/?error=ÐÐ¾Ð»ÑÐ·Ð¾Ð²Ð°ÑÐµÐ»Ñ Ñ ÑÐ°ÐºÐ¸Ð¼ Ð¸Ð¼ÐµÐ½ÐµÐ¼ ÑÐ¶Ðµ ÑÑÑÐµÑÑÐ²ÑÐµÑ", status_code=303)
+        return RedirectResponse(url="/?error=ÃÂÃÂ¾ÃÂ»ÃÂÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂÃÂµÃÂ»ÃÂ ÃÂ ÃÂÃÂ°ÃÂºÃÂ¸ÃÂ¼ ÃÂ¸ÃÂ¼ÃÂµÃÂ½ÃÂµÃÂ¼ ÃÂÃÂ¶ÃÂµ ÃÂÃÂÃÂÃÂµÃÂÃÂÃÂ²ÃÂÃÂµÃÂ", status_code=303)
 
     new_key = str(uuid.uuid4())[:8].upper()
     cursor.execute(
@@ -1435,7 +1435,7 @@ def register_client(request: Request, client_name: str = Form(...), tg_user_id: 
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>GHOSTCORE | ÐÐ°Ñ ÐºÐ»ÑÑ Ð´Ð¾ÑÑÑÐ¿Ð°</title>
+        <title>GHOSTCORE | ÃÂÃÂ°ÃÂ ÃÂºÃÂ»ÃÂÃÂ ÃÂ´ÃÂ¾ÃÂÃÂÃÂÃÂ¿ÃÂ°</title>
         <style>
             :root {{ --bg-main: #060609; --panel-bg: #110b0e; --panel-border: #4a121d; --neon-red: #ff1e42; --neon-red-soft: rgba(255, 30, 66, 0.28); --text-main: #f5f5f7; --text-muted: #9e969b; }}
             * {{ box-sizing: border-box; }}
@@ -1451,12 +1451,12 @@ def register_client(request: Request, client_name: str = Form(...), tg_user_id: 
     </head>
     <body>
         <div class="card">
-            <h2>ÐÐ»ÑÑ ÑÐ¾Ð·Ð´Ð°Ð½</h2>
-            <p>ÐÐºÐºÐ°ÑÐ½Ñ <b>{clean_name}</b> Ð·Ð°ÑÐµÐ³Ð¸ÑÑÑÐ¸ÑÐ¾Ð²Ð°Ð½. Ð¡Ð¾ÑÑÐ°Ð½Ð¸ÑÐµ Ð²Ð°Ñ ÐºÐ»ÑÑ â Ð¾Ð½ Ð¿Ð¾Ð½Ð°Ð´Ð¾Ð±Ð¸ÑÑÑ Ð´Ð»Ñ Ð¿Ð¾Ð²ÑÐ¾ÑÐ½Ð¾Ð³Ð¾ Ð²ÑÐ¾Ð´Ð°:</p>
+            <h2>ÃÂÃÂ»ÃÂÃÂ ÃÂÃÂ¾ÃÂ·ÃÂ´ÃÂ°ÃÂ½</h2>
+            <p>ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ <b>{clean_name}</b> ÃÂ·ÃÂ°ÃÂÃÂµÃÂ³ÃÂ¸ÃÂÃÂÃÂÃÂ¸ÃÂÃÂ¾ÃÂ²ÃÂ°ÃÂ½. ÃÂ¡ÃÂ¾ÃÂÃÂÃÂ°ÃÂ½ÃÂ¸ÃÂÃÂµ ÃÂ²ÃÂ°ÃÂ ÃÂºÃÂ»ÃÂÃÂ Ã¢ÂÂ ÃÂ¾ÃÂ½ ÃÂ¿ÃÂ¾ÃÂ½ÃÂ°ÃÂ´ÃÂ¾ÃÂ±ÃÂ¸ÃÂÃÂÃÂ ÃÂ´ÃÂ»ÃÂ ÃÂ¿ÃÂ¾ÃÂ²ÃÂÃÂ¾ÃÂÃÂ½ÃÂ¾ÃÂ³ÃÂ¾ ÃÂ²ÃÂÃÂ¾ÃÂ´ÃÂ°:</p>
             <div id="reg-key" class="key-box">{new_key}</div>
-            <button type="button" class="btn btn-dark" onclick="copyKey()">Ð¡ÐºÐ¾Ð¿Ð¸ÑÐ¾Ð²Ð°ÑÑ ÐºÐ»ÑÑ</button>
-            <a href="/cabinet" class="btn btn-red">ÐÐµÑÐµÐ¹ÑÐ¸ Ð² ÐºÐ°Ð±Ð¸Ð½ÐµÑ</a>
-            <a href="/" class="btn btn-dark">ÐÐ° Ð³Ð»Ð°Ð²Ð½ÑÑ (ÑÐ°Ñ)</a>
+            <button type="button" class="btn btn-dark" onclick="copyKey()">ÃÂ¡ÃÂºÃÂ¾ÃÂ¿ÃÂ¸ÃÂÃÂ¾ÃÂ²ÃÂ°ÃÂÃÂ ÃÂºÃÂ»ÃÂÃÂ</button>
+            <a href="/cabinet" class="btn btn-red">ÃÂÃÂµÃÂÃÂµÃÂ¹ÃÂÃÂ¸ ÃÂ² ÃÂºÃÂ°ÃÂ±ÃÂ¸ÃÂ½ÃÂµÃÂ</a>
+            <a href="/" class="btn btn-dark">ÃÂÃÂ° ÃÂ³ÃÂ»ÃÂ°ÃÂ²ÃÂ½ÃÂÃÂ (ÃÂÃÂ°ÃÂ)</a>
         </div>
         <script>
             function copyKey() {{
@@ -1478,7 +1478,7 @@ def login_client(request: Request, key_code: str = Form(...), tg_user_id: str = 
     bucket = f"client_login:{ip}"
     allowed, wait_sec = check_rate_limit(bucket)
     if not allowed:
-        return RedirectResponse(url=f"/?error=Ð¡Ð»Ð¸ÑÐºÐ¾Ð¼+Ð¼Ð½Ð¾Ð³Ð¾+Ð¿Ð¾Ð¿ÑÑÐ¾Ðº.+ÐÐ´Ð¸ÑÐµ+{wait_sec}+ÑÐµÐº", status_code=303)
+        return RedirectResponse(url=f"/?error=ÃÂ¡ÃÂ»ÃÂ¸ÃÂÃÂºÃÂ¾ÃÂ¼+ÃÂ¼ÃÂ½ÃÂ¾ÃÂ³ÃÂ¾+ÃÂ¿ÃÂ¾ÃÂ¿ÃÂÃÂÃÂ¾ÃÂº.+ÃÂÃÂ´ÃÂ¸ÃÂÃÂµ+{wait_sec}+ÃÂÃÂµÃÂº", status_code=303)
 
     clean_key = key_code.strip().upper()
     db = get_db()
@@ -1489,12 +1489,12 @@ def login_client(request: Request, key_code: str = Form(...), tg_user_id: str = 
     if not key_row:
         db.close()
         record_failed_attempt(bucket)
-        return RedirectResponse(url="/?error=ÐÐµÐ²ÐµÑÐ½ÑÐ¹ ÐºÐ»ÑÑ Ð´Ð¾ÑÑÑÐ¿Ð°", status_code=303)
+        return RedirectResponse(url="/?error=ÃÂÃÂµÃÂ²ÃÂµÃÂÃÂ½ÃÂÃÂ¹ ÃÂºÃÂ»ÃÂÃÂ ÃÂ´ÃÂ¾ÃÂÃÂÃÂÃÂ¿ÃÂ°", status_code=303)
 
     if (key_row["status"] or "").lower() == "banned":
         db.close()
         record_failed_attempt(bucket)
-        return RedirectResponse(url="/?error=ÐÐºÐºÐ°ÑÐ½Ñ Ð·Ð°Ð±Ð»Ð¾ÐºÐ¸ÑÐ¾Ð²Ð°Ð½", status_code=303)
+        return RedirectResponse(url="/?error=ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂ·ÃÂ°ÃÂ±ÃÂ»ÃÂ¾ÃÂºÃÂ¸ÃÂÃÂ¾ÃÂ²ÃÂ°ÃÂ½", status_code=303)
 
     updates = []
     params = []
@@ -1519,11 +1519,11 @@ def login_client(request: Request, key_code: str = Form(...), tg_user_id: str = 
 def client_cabinet(request: Request):
     client_key = get_session_key_from_request(request)
     if not client_key:
-        return RedirectResponse(url="/?error=ÐÐ²ÐµÐ´Ð¸ÑÐµ+ÐºÐ»ÑÑ+Ð¸Ð»Ð¸+Ð·Ð°ÑÐµÐ³Ð¸ÑÑÑÐ¸ÑÑÐ¹ÑÐµÑÑ", status_code=303)
+        return RedirectResponse(url="/?error=ÃÂÃÂ²ÃÂµÃÂ´ÃÂ¸ÃÂÃÂµ+ÃÂºÃÂ»ÃÂÃÂ+ÃÂ¸ÃÂ»ÃÂ¸+ÃÂ·ÃÂ°ÃÂÃÂµÃÂ³ÃÂ¸ÃÂÃÂÃÂÃÂ¸ÃÂÃÂÃÂ¹ÃÂÃÂµÃÂÃÂ", status_code=303)
 
     key_row = get_authorized_client(client_key)
     if not key_row:
-        resp = RedirectResponse(url="/?error=ÐÐºÐºÐ°ÑÐ½Ñ Ð·Ð°Ð±Ð»Ð¾ÐºÐ¸ÑÐ¾Ð²Ð°Ð½", status_code=303)
+        resp = RedirectResponse(url="/?error=ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂ·ÃÂ°ÃÂ±ÃÂ»ÃÂ¾ÃÂºÃÂ¸ÃÂÃÂ¾ÃÂ²ÃÂ°ÃÂ½", status_code=303)
         resp.delete_cookie(key=CLIENT_COOKIE_NAME, path="/")
         return resp
 
@@ -1556,7 +1556,7 @@ async def start_qr_auth(request: Request):
         <head>
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>GHOSTCORE | QR ÐÐ²ÑÐ¾ÑÐ¸Ð·Ð°ÑÐ¸Ñ</title>
+            <title>GHOSTCORE | QR ÃÂÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ°ÃÂÃÂ¸ÃÂ</title>
             <style>
                 :root {{ --bg-color: #050507; --card-bg: #0f0f13; --neon-red: #ff1e42; --neon-red-glow: rgba(255, 30, 66, 0.4); --border-color: #261118; --text-main: #f3f4f6; --text-muted: #9ca3af; }}
                 body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg-color); color: var(--text-main); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 15px; box-sizing: border-box; }}
@@ -1569,22 +1569,22 @@ async def start_qr_auth(request: Request):
         </head>
         <body>
             <div class="card">
-                <h3>ÐÑÐ¾Ð´ Ð¿Ð¾ QR-ÐºÐ¾Ð´Ñ</h3>
+                <h3>ÃÂÃÂÃÂ¾ÃÂ´ ÃÂ¿ÃÂ¾ QR-ÃÂºÃÂ¾ÃÂ´ÃÂ</h3>
                 <p style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; line-height: 1.3; margin-bottom: 10px;">
-                    ÐÑÐºÑÐ¾Ð¹ÑÐµ Telegram:<br><b style="color: var(--text-main);">ÐÐ°ÑÑÑÐ¾Ð¹ÐºÐ¸ â Ð£ÑÑÑÐ¾Ð¹ÑÑÐ²Ð° â ÐÐ¾Ð´ÐºÐ»ÑÑÐ¸ÑÑ</b>
+                    ÃÂÃÂÃÂºÃÂÃÂ¾ÃÂ¹ÃÂÃÂµ Telegram:<br><b style="color: var(--text-main);">ÃÂÃÂ°ÃÂÃÂÃÂÃÂ¾ÃÂ¹ÃÂºÃÂ¸ Ã¢ÂÂ ÃÂ£ÃÂÃÂÃÂÃÂ¾ÃÂ¹ÃÂÃÂÃÂ²ÃÂ° Ã¢ÂÂ ÃÂÃÂ¾ÃÂ´ÃÂºÃÂ»ÃÂÃÂÃÂ¸ÃÂÃÂ</b>
                 </p>
                 <img src="data:image/png;base64,{img_str}" alt="QR Code">
-                <p style="font-size: 10px; color: var(--neon-red); text-transform: uppercase; letter-spacing: 1px; font-weight: bold; margin: 8px 0;">ÐÐ¶Ð¸Ð´Ð°Ð½Ð¸Ðµ ÑÐºÐ°Ð½Ð¸ÑÐ¾Ð²Ð°Ð½Ð¸Ñ...</p>
-                <a href="/cabinet/check-qr?sid={session_id}" class="btn-action">ÐÑÐ¾Ð²ÐµÑÐ¸ÑÑ Ð²ÑÐ¾Ð´</a>
+                <p style="font-size: 10px; color: var(--neon-red); text-transform: uppercase; letter-spacing: 1px; font-weight: bold; margin: 8px 0;">ÃÂÃÂ¶ÃÂ¸ÃÂ´ÃÂ°ÃÂ½ÃÂ¸ÃÂµ ÃÂÃÂºÃÂ°ÃÂ½ÃÂ¸ÃÂÃÂ¾ÃÂ²ÃÂ°ÃÂ½ÃÂ¸ÃÂ...</p>
+                <a href="/cabinet/check-qr?sid={session_id}" class="btn-action">ÃÂÃÂÃÂ¾ÃÂ²ÃÂµÃÂÃÂ¸ÃÂÃÂ ÃÂ²ÃÂÃÂ¾ÃÂ´</a>
                 <br>
-                <a href="/cabinet" class="btn-back">â ÐÐ°Ð·Ð°Ð´ Ð² ÐºÐ°Ð±Ð¸Ð½ÐµÑ</a>
+                <a href="/cabinet" class="btn-back">Ã¢ÂÂ ÃÂÃÂ°ÃÂ·ÃÂ°ÃÂ´ ÃÂ² ÃÂºÃÂ°ÃÂ±ÃÂ¸ÃÂ½ÃÂµÃÂ</a>
             </div>
         </body>
         </html>
         """
     except Exception as e:
         await client.disconnect()
-        return RedirectResponse(url=f"/cabinet?message=%D0%9E%D1%88%D0%B8%D0%B1%D0%BA%D0%B0 Ð·Ð°Ð¿ÑÑÐºÐ° QR: {str(e)}", status_code=303)
+        return RedirectResponse(url=f"/cabinet?message=ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ° ÃÂ·ÃÂ°ÃÂ¿ÃÂÃÂÃÂºÃÂ° QR: {str(e)}", status_code=303)
 
 
 @app.get("/cabinet/check-qr", response_class=HTMLResponse)
@@ -1594,8 +1594,8 @@ async def check_qr_auth(request: Request, sid: str):
         return RedirectResponse(url="/", status_code=303)
 
     if sid not in qr_sessions:
-        msg = urllib.parse.quote("QR-ÑÐµÑÑÐ¸Ñ Ð¸ÑÑÐµÐºÐ»Ð° Ð¸Ð»Ð¸ ÑÐµÑÐ²ÐµÑ Ð¿ÐµÑÐµÐ·Ð°Ð¿ÑÑÐºÐ°Ð»ÑÑ. ÐÑÐºÑÐ¾Ð¹ÑÐµ QR Ð·Ð°Ð½Ð¾Ð²Ð¾.")
-        return RedirectResponse(url=f"/cabinet?message=%7Bmsg}#accounts", status_code=303)
+        msg = urllib.parse.quote("QR-ÃÂÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ¸ÃÂÃÂÃÂµÃÂºÃÂ»ÃÂ° ÃÂ¸ÃÂ»ÃÂ¸ ÃÂÃÂµÃÂÃÂ²ÃÂµÃÂ ÃÂ¿ÃÂµÃÂÃÂµÃÂ·ÃÂ°ÃÂ¿ÃÂÃÂÃÂºÃÂ°ÃÂ»ÃÂÃÂ. ÃÂÃÂÃÂºÃÂÃÂ¾ÃÂ¹ÃÂÃÂµ QR ÃÂ·ÃÂ°ÃÂ½ÃÂ¾ÃÂ²ÃÂ¾.")
+        return RedirectResponse(url=f"/cabinet?message={msg}#accounts", status_code=303)
 
     data = qr_sessions[sid]
     if data.get("owner_key") != client_key:
@@ -1620,11 +1620,11 @@ async def check_qr_auth(request: Request, sid: str):
                 authorized = True
 
         if not authorized:
-            msg = urllib.parse.quote("ÐÑÐ¾Ð´ Ð¿Ð¾ QR ÐµÑÑ Ð½Ðµ Ð¿Ð¾Ð´ÑÐ²ÐµÑÐ¶Ð´ÑÐ½ Ð² Telegram. ÐÐ¾Ð´ÑÐ²ÐµÑÐ´Ð¸ÑÐµ Ð²ÑÐ¾Ð´ Ð¸ Ð½Ð°Ð¶Ð¼Ð¸ÑÐµ Â«ÐÑÐ¾Ð²ÐµÑÐ¸ÑÑ Ð²ÑÐ¾Ð´Â».")
-            return RedirectResponse(url=f"/cabinet?message=%7Bmsg}#accounts", status_code=303)
+            msg = urllib.parse.quote("ÃÂÃÂÃÂ¾ÃÂ´ ÃÂ¿ÃÂ¾ QR ÃÂµÃÂÃÂ ÃÂ½ÃÂµ ÃÂ¿ÃÂ¾ÃÂ´ÃÂÃÂ²ÃÂµÃÂÃÂ¶ÃÂ´ÃÂÃÂ½ ÃÂ² Telegram. ÃÂÃÂ¾ÃÂ´ÃÂÃÂ²ÃÂµÃÂÃÂ´ÃÂ¸ÃÂÃÂµ ÃÂ²ÃÂÃÂ¾ÃÂ´ ÃÂ¸ ÃÂ½ÃÂ°ÃÂ¶ÃÂ¼ÃÂ¸ÃÂÃÂµ ÃÂ«ÃÂÃÂÃÂ¾ÃÂ²ÃÂµÃÂÃÂ¸ÃÂÃÂ ÃÂ²ÃÂÃÂ¾ÃÂ´ÃÂ».")
+            return RedirectResponse(url=f"/cabinet?message={msg}#accounts", status_code=303)
 
         me = await client.get_me()
-        phone_str = f"+{me.phone}" if me and me.phone else "QR-ÐÐºÐºÐ°ÑÐ½Ñ"
+        phone_str = f"+{me.phone}" if me and me.phone else "QR-ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ"
         raw_session = client.session.save()
         final_session_str = encrypt_secret(raw_session)
 
@@ -1638,7 +1638,7 @@ async def check_qr_auth(request: Request, sid: str):
             cursor.execute(
                 """
                 UPDATE client_tg_accounts
-                SET session_string = ?, status = ?, status_reason = 'Ð¡ÐµÑÑÐ¸Ñ Ð°ÐºÑÐ¸Ð²Ð½Ð°', checked_at = ?
+                SET session_string = ?, status = ?, status_reason = 'ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ°ÃÂºÃÂÃÂ¸ÃÂ²ÃÂ½ÃÂ°', checked_at = ?
                 WHERE id = ?
                 """,
                 (final_session_str, ACCOUNT_STATUS_ACTIVE, time.strftime("%Y-%m-%d %H:%M:%S"), existing["id"]),
@@ -1651,7 +1651,7 @@ async def check_qr_auth(request: Request, sid: str):
                 session_string=final_session_str,
                 phone_code_hash=None,
                 status=ACCOUNT_STATUS_ACTIVE,
-                status_reason="Ð¡ÐµÑÑÐ¸Ñ Ð°ÐºÑÐ¸Ð²Ð½Ð°",
+                status_reason="ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ°ÃÂºÃÂÃÂ¸ÃÂ²ÃÂ½ÃÂ°",
                 checked_at=time.strftime("%Y-%m-%d %H:%M:%S"),
             )
         db.commit()
@@ -1663,14 +1663,14 @@ async def check_qr_auth(request: Request, sid: str):
         except Exception:
             pass
 
-        log_ok(f"QR-Ð°ÐºÐºÐ°ÑÐ½Ñ Ð¿Ð¾Ð´ÐºÐ»ÑÑÑÐ½: {phone_str}")
-        notify_user_sync(client_key, f"ÐÐ¾Ð´ÐºÐ»ÑÑÑÐ½ Ð½Ð¾Ð²ÑÐ¹ TG-Ð°ÐºÐºÐ°ÑÐ½Ñ Ð¿Ð¾ QR: {phone_str}")
-        msg = urllib.parse.quote(f"QR-ÐºÐ¾Ð´ ÑÑÐ¿ÐµÑÐ½Ð¾ ÑÐºÐ°Ð½Ð¸ÑÐ¾Ð²Ð°Ð½! ÐÐºÐºÐ°ÑÐ½Ñ: {phone_str}")
-        return RedirectResponse(url=f"/cabinet?message=%7Bmsg}#accounts", status_code=303)
+        log_ok(f"QR-ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂ¿ÃÂ¾ÃÂ´ÃÂºÃÂ»ÃÂÃÂÃÂÃÂ½: {phone_str}")
+        notify_user_sync(client_key, f"ÃÂÃÂ¾ÃÂ´ÃÂºÃÂ»ÃÂÃÂÃÂÃÂ½ ÃÂ½ÃÂ¾ÃÂ²ÃÂÃÂ¹ TG-ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂ¿ÃÂ¾ QR: {phone_str}")
+        msg = urllib.parse.quote(f"QR-ÃÂºÃÂ¾ÃÂ´ ÃÂÃÂÃÂ¿ÃÂµÃÂÃÂ½ÃÂ¾ ÃÂÃÂºÃÂ°ÃÂ½ÃÂ¸ÃÂÃÂ¾ÃÂ²ÃÂ°ÃÂ½! ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ: {phone_str}")
+        return RedirectResponse(url=f"/cabinet?message={msg}#accounts", status_code=303)
     except Exception as e:
-        log_err(f"ÐÑÐ¸Ð±ÐºÐ° QR-Ð²ÑÐ¾Ð´Ð°: {e}")
-        msg = urllib.parse.quote(f"ÐÑÐ¸Ð±ÐºÐ° QR: {str(e)}")
-        return RedirectResponse(url=f"/cabinet?message=%7Bmsg}#accounts", status_code=303)
+        log_err(f"ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ° QR-ÃÂ²ÃÂÃÂ¾ÃÂ´ÃÂ°: {e}")
+        msg = urllib.parse.quote(f"ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ° QR: {str(e)}")
+        return RedirectResponse(url=f"/cabinet?message={msg}#accounts", status_code=303)
 
 
 @app.post("/cabinet/add-account")
@@ -1697,19 +1697,19 @@ async def add_client_account(request: Request, phone: str = Form(...)):
             phone=clean_phone,
             session_string=session_str,
             phone_code_hash=phone_code_hash,
-            status="ÐÐ¶Ð¸Ð´Ð°ÐµÑ ÐºÐ¾Ð´",
-            status_reason="ÐÐ¶Ð¸Ð´Ð°Ð½Ð¸Ðµ ÐºÐ¾Ð´Ð° Ð¿Ð¾Ð´ÑÐ²ÐµÑÐ¶Ð´ÐµÐ½Ð¸Ñ",
+            status="ÃÂÃÂ¶ÃÂ¸ÃÂ´ÃÂ°ÃÂµÃÂ ÃÂºÃÂ¾ÃÂ´",
+            status_reason="ÃÂÃÂ¶ÃÂ¸ÃÂ´ÃÂ°ÃÂ½ÃÂ¸ÃÂµ ÃÂºÃÂ¾ÃÂ´ÃÂ° ÃÂ¿ÃÂ¾ÃÂ´ÃÂÃÂ²ÃÂµÃÂÃÂ¶ÃÂ´ÃÂµÃÂ½ÃÂ¸ÃÂ",
             checked_at="",
         )
         db.commit()
         db.close()
 
-        log_ok(f"ÐÐ°Ð¿ÑÐ¾ÑÐµÐ½ ÐºÐ¾Ð´ Ð´Ð»Ñ {clean_phone}")
-        return RedirectResponse(url="/cabinet?message=%D0%9A%D0%BE%D0%B4 Ð¾ÑÐ¿ÑÐ°Ð²Ð»ÐµÐ½!", status_code=303)
+        log_ok(f"ÃÂÃÂ°ÃÂ¿ÃÂÃÂ¾ÃÂÃÂµÃÂ½ ÃÂºÃÂ¾ÃÂ´ ÃÂ´ÃÂ»ÃÂ {clean_phone}")
+        return RedirectResponse(url="/cabinet?message=ÃÂÃÂ¾ÃÂ´ ÃÂ¾ÃÂÃÂ¿ÃÂÃÂ°ÃÂ²ÃÂ»ÃÂµÃÂ½!", status_code=303)
     except Exception as e:
         await client.disconnect()
-        log_err(f"ÐÑÐ¸Ð±ÐºÐ° Ð·Ð°Ð¿ÑÐ¾ÑÐ° ÐºÐ¾Ð´Ð° Ð´Ð»Ñ {clean_phone}: {e}")
-        return RedirectResponse(url=f"/cabinet?message=%D0%9E%D1%88%D0%B8%D0%B1%D0%BA%D0%B0 Ð·Ð°Ð¿ÑÐ¾ÑÐ° ÐºÐ¾Ð´Ð°: {str(e)}", status_code=303)
+        log_err(f"ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ° ÃÂ·ÃÂ°ÃÂ¿ÃÂÃÂ¾ÃÂÃÂ° ÃÂºÃÂ¾ÃÂ´ÃÂ° ÃÂ´ÃÂ»ÃÂ {clean_phone}: {e}")
+        return RedirectResponse(url=f"/cabinet?message=ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ° ÃÂ·ÃÂ°ÃÂ¿ÃÂÃÂ¾ÃÂÃÂ° ÃÂºÃÂ¾ÃÂ´ÃÂ°: {str(e)}", status_code=303)
 
 
 @app.post("/cabinet/verify-code")
@@ -1727,7 +1727,7 @@ async def verify_client_code(request: Request, acc_id: int = Form(...), code: st
     db.close()
 
     if not acc:
-        return RedirectResponse(url="/cabinet?message=%D0%90%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82 Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½", status_code=303)
+        return RedirectResponse(url="/cabinet?message=ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂ½ÃÂµ ÃÂ½ÃÂ°ÃÂ¹ÃÂ´ÃÂµÃÂ½", status_code=303)
 
     plain_session = decrypt_secret(acc["session_string"] or "")
     plain_hash = decrypt_secret(acc["phone_code_hash"] or "")
@@ -1744,7 +1744,7 @@ async def verify_client_code(request: Request, acc_id: int = Form(...), code: st
         cursor.execute(
             """
             UPDATE client_tg_accounts
-            SET session_string = ?, phone_code_hash = '', status = ?, status_reason = 'Ð¡ÐµÑÑÐ¸Ñ Ð°ÐºÑÐ¸Ð²Ð½Ð°', checked_at = ?
+            SET session_string = ?, phone_code_hash = '', status = ?, status_reason = 'ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ°ÃÂºÃÂÃÂ¸ÃÂ²ÃÂ½ÃÂ°', checked_at = ?
             WHERE id = ?
             """,
             (final_session_str, ACCOUNT_STATUS_ACTIVE, time.strftime("%Y-%m-%d %H:%M:%S"), acc_id),
@@ -1752,13 +1752,13 @@ async def verify_client_code(request: Request, acc_id: int = Form(...), code: st
         db.commit()
         db.close()
 
-        log_ok(f"ÐÐºÐºÐ°ÑÐ½Ñ {acc['phone']} Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½ ({ACCOUNT_STATUS_ACTIVE})")
-        notify_user_sync(client_key, f"TG-Ð°ÐºÐºÐ°ÑÐ½Ñ {acc['phone']} ÑÑÐ¿ÐµÑÐ½Ð¾ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½ Ð² ÐºÐ°Ð±Ð¸Ð½ÐµÑÐµ.")
-        return RedirectResponse(url="/cabinet?message=%D0%90%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82 ÑÑÐ¿ÐµÑÐ½Ð¾ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½!", status_code=303)
+        log_ok(f"ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ {acc['phone']} ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ ({ACCOUNT_STATUS_ACTIVE})")
+        notify_user_sync(client_key, f"TG-ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ {acc['phone']} ÃÂÃÂÃÂ¿ÃÂµÃÂÃÂ½ÃÂ¾ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ ÃÂ² ÃÂºÃÂ°ÃÂ±ÃÂ¸ÃÂ½ÃÂµÃÂÃÂµ.")
+        return RedirectResponse(url="/cabinet?message=ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂÃÂÃÂ¿ÃÂµÃÂÃÂ½ÃÂ¾ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½!", status_code=303)
     except Exception as e:
         await client.disconnect()
-        log_err(f"ÐÑÐ¸Ð±ÐºÐ° Ð²ÑÐ¾Ð´Ð° Ð¿Ð¾ ÐºÐ¾Ð´Ñ {acc['phone']}: {e}")
-        return RedirectResponse(url=f"/cabinet?message=%D0%9E%D1%88%D0%B8%D0%B1%D0%BA%D0%B0 Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð°ÑÐ¸Ð¸: {str(e)}", status_code=303)
+        log_err(f"ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ° ÃÂ²ÃÂÃÂ¾ÃÂ´ÃÂ° ÃÂ¿ÃÂ¾ ÃÂºÃÂ¾ÃÂ´ÃÂ {acc['phone']}: {e}")
+        return RedirectResponse(url=f"/cabinet?message=ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ° ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ°ÃÂÃÂ¸ÃÂ¸: {str(e)}", status_code=303)
 
 
 @app.post("/cabinet/set-account-proxy")
@@ -1769,8 +1769,8 @@ def set_account_proxy(request: Request, acc_id: int = Form(...), proxy_url: str 
 
     clean_proxy = (proxy_url or "").strip()
     if clean_proxy and parse_proxy_tuple(clean_proxy) is None:
-        err = urllib.parse.quote("ÐÐµÐ²ÐµÑÐ½ÑÐ¹ ÑÐ¾ÑÐ¼Ð°Ñ Ð¿ÑÐ¾ÐºÑÐ¸. ÐÑÐ¸Ð¼ÐµÑ: socks5://user:pass@ip:port Ð¸Ð»Ð¸ ip:port:user:pass")
-        return RedirectResponse(url=f"/cabinet?message=%7Berr}#accounts", status_code=303)
+        err = urllib.parse.quote("ÃÂÃÂµÃÂ²ÃÂµÃÂÃÂ½ÃÂÃÂ¹ ÃÂÃÂ¾ÃÂÃÂ¼ÃÂ°ÃÂ ÃÂ¿ÃÂÃÂ¾ÃÂºÃÂÃÂ¸. ÃÂÃÂÃÂ¸ÃÂ¼ÃÂµÃÂ: socks5://user:pass@ip:port ÃÂ¸ÃÂ»ÃÂ¸ ip:port:user:pass")
+        return RedirectResponse(url=f"/cabinet?message={err}#accounts", status_code=303)
 
     enc_proxy = encrypt_secret(clean_proxy) if clean_proxy else ""
     cands = _client_key_candidates(client_key)
@@ -1784,10 +1784,10 @@ def set_account_proxy(request: Request, acc_id: int = Form(...), proxy_url: str 
     db.close()
 
     if cur.rowcount == 0:
-        return RedirectResponse(url="/cabinet?message=%D0%90%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82%20%D0%BD%D0%B5%20%D0%BD%D0%B0%D0%B9%D0%B4%D0%B5%D0%BD%23accounts", status_code=303)
+        return RedirectResponse(url="/cabinet?message=ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ+ÃÂ½ÃÂµ+ÃÂ½ÃÂ°ÃÂ¹ÃÂ´ÃÂµÃÂ½#accounts", status_code=303)
 
-    msg = urllib.parse.quote("ÐÑÐ¾ÐºÑÐ¸ ÑÐ¾ÑÑÐ°Ð½ÑÐ½!" if clean_proxy else "ÐÑÐ¾ÐºÑÐ¸ Ð¾ÑÐºÐ»ÑÑÑÐ½")
-    return RedirectResponse(url=f"/cabinet?message=%7Bmsg}#accounts", status_code=303)
+    msg = urllib.parse.quote("ÃÂÃÂÃÂ¾ÃÂºÃÂÃÂ¸ ÃÂÃÂ¾ÃÂÃÂÃÂ°ÃÂ½ÃÂÃÂ½!" if clean_proxy else "ÃÂÃÂÃÂ¾ÃÂºÃÂÃÂ¸ ÃÂ¾ÃÂÃÂºÃÂ»ÃÂÃÂÃÂÃÂ½")
+    return RedirectResponse(url=f"/cabinet?message={msg}#accounts", status_code=303)
 
 
 @app.post("/cabinet/delete-account")
@@ -1804,7 +1804,7 @@ def delete_client_account(request: Request, acc_id: int = Form(...)):
     db.commit()
     db.close()
 
-    return RedirectResponse(url="/cabinet?message=%D0%90%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82 ÑÐ´Ð°Ð»ÐµÐ½", status_code=303)
+    return RedirectResponse(url="/cabinet?message=ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂÃÂ´ÃÂ°ÃÂ»ÃÂµÃÂ½", status_code=303)
 
 
 @app.post("/cabinet/run-task")
@@ -1833,7 +1833,7 @@ async def run_client_task(request: Request):
         active_accs = [a for a in active_accs if int(a["id"]) in selected_ids]
 
     if not active_accs:
-        res_text = "ÐÑÐ¸Ð±ÐºÐ°: ÐÑÐ±ÑÐ°Ð½Ð½ÑÐµ Ð°ÐºÐºÐ°ÑÐ½ÑÑ Ð½ÐµÐ°ÐºÑÐ¸Ð²Ð½Ñ Ð¸Ð»Ð¸ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½Ñ!" if selected_ids else "ÐÑÐ¸Ð±ÐºÐ°: ÐÐµÑ Ð°ÐºÑÐ¸Ð²Ð½ÑÑ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½Ð½ÑÑ Ð°ÐºÐºÐ°ÑÐ½ÑÐ¾Ð²!"
+        res_text = "ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ°: ÃÂÃÂÃÂ±ÃÂÃÂ°ÃÂ½ÃÂ½ÃÂÃÂµ ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂÃÂ ÃÂ½ÃÂµÃÂ°ÃÂºÃÂÃÂ¸ÃÂ²ÃÂ½ÃÂ ÃÂ¸ÃÂ»ÃÂ¸ ÃÂ½ÃÂµ ÃÂ½ÃÂ°ÃÂ¹ÃÂ´ÃÂµÃÂ½ÃÂ!" if selected_ids else "ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ°: ÃÂÃÂµÃÂ ÃÂ°ÃÂºÃÂÃÂ¸ÃÂ²ÃÂ½ÃÂÃÂ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ÃÂ½ÃÂÃÂ ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂÃÂ¾ÃÂ²!"
     else:
         clients = []
         valid_meta = []
@@ -1844,7 +1844,7 @@ async def run_client_task(request: Request):
                 valid_meta.append({"id": checked["id"], "phone": checked.get("phone") or ""})
 
         if not clients:
-            res_text = "ÐÑÐ¸Ð±ÐºÐ°: ÐÐ¸ Ð¾Ð´Ð¸Ð½ Ð¸Ð· ÑÐ¾ÑÑÐ°Ð½ÐµÐ½Ð½ÑÑ Ð°ÐºÐºÐ°ÑÐ½ÑÐ¾Ð² Ð½Ðµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½ Ð² Telegram!"
+            res_text = "ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ°: ÃÂÃÂ¸ ÃÂ¾ÃÂ´ÃÂ¸ÃÂ½ ÃÂ¸ÃÂ· ÃÂÃÂ¾ÃÂÃÂÃÂ°ÃÂ½ÃÂµÃÂ½ÃÂ½ÃÂÃÂ ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂÃÂ¾ÃÂ² ÃÂ½ÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ ÃÂ² Telegram!"
         else:
             try:
                 if task_type == "spammer":
@@ -1921,10 +1921,10 @@ async def run_client_task(request: Request):
                     )
 
                     res_text = (
-                        f"Ð Ð°ÑÑÑÐ»ÐºÐ° #{saved_camp['id']} ({saved_camp['status']}): "
-                        f"Ð¾ÑÐ¿ÑÐ°Ð²Ð»ÐµÐ½Ð¾={len(saved_camp['sent_targets'])}, "
-                        f"Ð½Ðµ ÑÑÑÐµÑÑÐ²ÑÐµÑ={len(saved_camp['nonexistent_targets'])}, "
-                        f"Ð¾ÑÑÐ°Ð»Ð¾ÑÑ={len(saved_camp['remaining_targets'])}"
+                        f"ÃÂ ÃÂ°ÃÂÃÂÃÂÃÂ»ÃÂºÃÂ° #{saved_camp['id']} ({saved_camp['status']}): "
+                        f"ÃÂ¾ÃÂÃÂ¿ÃÂÃÂ°ÃÂ²ÃÂ»ÃÂµÃÂ½ÃÂ¾={len(saved_camp['sent_targets'])}, "
+                        f"ÃÂ½ÃÂµ ÃÂÃÂÃÂÃÂµÃÂÃÂÃÂ²ÃÂÃÂµÃÂ={len(saved_camp['nonexistent_targets'])}, "
+                        f"ÃÂ¾ÃÂÃÂÃÂ°ÃÂ»ÃÂ¾ÃÂÃÂ={len(saved_camp['remaining_targets'])}"
                     )
 
                 elif task_type == "inviter":
@@ -1950,9 +1950,9 @@ async def run_client_task(request: Request):
                     )
                     if res.get("flood_wait", 0) > 0:
                         for acc in active_accs:
-                            set_tg_account_status(acc["id"], ACCOUNT_STATUS_SPAM, "Ð¡Ð»Ð¾Ð²Ð»ÐµÐ½ FloodWait Ð¿ÑÐ¸ Ð¸Ð½Ð²Ð°Ð¹ÑÐµ")
-                            log_warn(f"ÐÐºÐºÐ°ÑÐ½Ñ {acc['phone']}: FloodWait -> {ACCOUNT_STATUS_SPAM}")
-                    res_text = f"ÐÐ½Ð²Ð°Ð¹ÑÐµÑ Ð·Ð°Ð²ÐµÑÑÐµÐ½. ÐÐ¾Ð±Ð°Ð²Ð»ÐµÐ½Ð¾: {res.get('success', 0)}, ÐÑÐ¸Ð±Ð¾Ðº: {res.get('failed', 0)}, FloodWait: {res.get('flood_wait', 0)}"
+                            set_tg_account_status(acc["id"], ACCOUNT_STATUS_SPAM, "ÃÂ¡ÃÂ»ÃÂ¾ÃÂ²ÃÂ»ÃÂµÃÂ½ FloodWait ÃÂ¿ÃÂÃÂ¸ ÃÂ¸ÃÂ½ÃÂ²ÃÂ°ÃÂ¹ÃÂÃÂµ")
+                            log_warn(f"ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ {acc['phone']}: FloodWait -> {ACCOUNT_STATUS_SPAM}")
+                    res_text = f"ÃÂÃÂ½ÃÂ²ÃÂ°ÃÂ¹ÃÂÃÂµÃÂ ÃÂ·ÃÂ°ÃÂ²ÃÂµÃÂÃÂÃÂµÃÂ½. ÃÂÃÂ¾ÃÂ±ÃÂ°ÃÂ²ÃÂ»ÃÂµÃÂ½ÃÂ¾: {res.get('success', 0)}, ÃÂÃÂÃÂ¸ÃÂ±ÃÂ¾ÃÂº: {res.get('failed', 0)}, FloodWait: {res.get('flood_wait', 0)}"
 
                 elif task_type == "parser":
                     targets_raw = form.get("parser_targets", "").strip()
@@ -1979,17 +1979,17 @@ async def run_client_task(request: Request):
                             db.commit()
                         except Exception:
                             pass
-                    res_text = f"ÐÐ°ÑÑÐµÑ Ð·Ð°Ð²ÐµÑÑÐµÐ½. Ð¡Ð¾Ð±ÑÐ°Ð½Ð¾ ÑÐ½Ð¸ÐºÐ°Ð»ÑÐ½ÑÑ Ð¿Ð¾Ð»ÑÐ·Ð¾Ð²Ð°ÑÐµÐ»ÐµÐ¹: {len(parsed_users)}. Ð£ÑÐ¿ÐµÑÐ½Ð¾ ÑÐ°ÑÐ¾Ð²: {res.get('success', 0)}"
+                    res_text = f"ÃÂÃÂ°ÃÂÃÂÃÂµÃÂ ÃÂ·ÃÂ°ÃÂ²ÃÂµÃÂÃÂÃÂµÃÂ½. ÃÂ¡ÃÂ¾ÃÂ±ÃÂÃÂ°ÃÂ½ÃÂ¾ ÃÂÃÂ½ÃÂ¸ÃÂºÃÂ°ÃÂ»ÃÂÃÂ½ÃÂÃÂ ÃÂ¿ÃÂ¾ÃÂ»ÃÂÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂÃÂµÃÂ»ÃÂµÃÂ¹: {len(parsed_users)}. ÃÂ£ÃÂÃÂ¿ÃÂµÃÂÃÂ½ÃÂ¾ ÃÂÃÂ°ÃÂÃÂ¾ÃÂ²: {res.get('success', 0)}"
                 else:
-                    res_text = f"ÐÐµÐ¸Ð·Ð²ÐµÑÑÐ½ÑÐ¹ ÑÐ¸Ð¿ Ð·Ð°Ð´Ð°ÑÐ¸: {task_type}"
+                    res_text = f"ÃÂÃÂµÃÂ¸ÃÂ·ÃÂ²ÃÂµÃÂÃÂÃÂ½ÃÂÃÂ¹ ÃÂÃÂ¸ÃÂ¿ ÃÂ·ÃÂ°ÃÂ´ÃÂ°ÃÂÃÂ¸: {task_type}"
 
             except Exception as e:
                 mapped_status, reason = classify_tg_error(e)
                 if mapped_status:
                     for acc in active_accs:
                         set_tg_account_status(acc["id"], mapped_status, reason)
-                log_err(f"ÐÐ°Ð´Ð°ÑÐ° {task_type}: {e}")
-                res_text = f"ÐÑÐ¸Ð±ÐºÐ° Ð²ÑÐ¿Ð¾Ð»Ð½ÐµÐ½Ð¸Ñ Ð·Ð°Ð´Ð°ÑÐ¸: {str(e)}"
+                log_err(f"ÃÂÃÂ°ÃÂ´ÃÂ°ÃÂÃÂ° {task_type}: {e}")
+                res_text = f"ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ° ÃÂ²ÃÂÃÂ¿ÃÂ¾ÃÂ»ÃÂ½ÃÂµÃÂ½ÃÂ¸ÃÂ ÃÂ·ÃÂ°ÃÂ´ÃÂ°ÃÂÃÂ¸: {str(e)}"
 
             for client in clients:
                 try:
@@ -2000,16 +2000,16 @@ async def run_client_task(request: Request):
     try:
         cursor.execute(
             "INSERT INTO client_tasks (client_key, task_type, target_link, result_text, created_at) VALUES (?, ?, ?, ?, ?)",
-            (client_key, task_type, "ÐÑÐ»ÑÑÐ¸-Ð±Ð°Ð·Ð°", res_text, time.time()),
+            (client_key, task_type, "ÃÂÃÂÃÂ»ÃÂÃÂÃÂ¸-ÃÂ±ÃÂ°ÃÂ·ÃÂ°", res_text, time.time()),
         )
         db.commit()
     except Exception:
         pass
     db.close()
 
-    log_ok(f"ÐÐ°Ð´Ð°ÑÐ° {task_type} Ð·Ð°Ð²ÐµÑÑÐµÐ½Ð°: {res_text}")
-    notify_user_sync(client_key, f"ÐÐ°Ð´Ð°ÑÐ° ({task_type}): {res_text}")
-    return RedirectResponse(url="/cabinet?message=%D0%97%D0%B0%D0%B4%D0%B0%D1%87%D0%B0 Ð¾Ð±ÑÐ°Ð±Ð¾ÑÐ°Ð½Ð°!#spammer", status_code=303)
+    log_ok(f"ÃÂÃÂ°ÃÂ´ÃÂ°ÃÂÃÂ° {task_type} ÃÂ·ÃÂ°ÃÂ²ÃÂµÃÂÃÂÃÂµÃÂ½ÃÂ°: {res_text}")
+    notify_user_sync(client_key, f"ÃÂÃÂ°ÃÂ´ÃÂ°ÃÂÃÂ° ({task_type}): {res_text}")
+    return RedirectResponse(url="/cabinet?message=ÃÂÃÂ°ÃÂ´ÃÂ°ÃÂÃÂ° ÃÂ¾ÃÂ±ÃÂÃÂ°ÃÂ±ÃÂ¾ÃÂÃÂ°ÃÂ½ÃÂ°!#spammer", status_code=303)
 
 
 
@@ -2040,7 +2040,7 @@ def download_parser_export(request: Request, task_id: str):
         return RedirectResponse(url="/", status_code=303)
     safe_id = re.sub(r"[^a-zA-Z0-9_-]", "", task_id or "")
     if not safe_id:
-        return JSONResponse({"error": "ÐÐµÐºÐ¾ÑÑÐµÐºÑÐ½ÑÐ¹ ID Ð²ÑÐ³ÑÑÐ·ÐºÐ¸"}, status_code=400)
+        return JSONResponse({"error": "ÃÂÃÂµÃÂºÃÂ¾ÃÂÃÂÃÂµÃÂºÃÂÃÂ½ÃÂÃÂ¹ ID ÃÂ²ÃÂÃÂ³ÃÂÃÂÃÂ·ÃÂºÃÂ¸"}, status_code=400)
     _init_parser_exports_table()
     db = get_db()
     row = db.execute(
@@ -2049,13 +2049,13 @@ def download_parser_export(request: Request, task_id: str):
     ).fetchone()
     db.close()
     if not row:
-        return JSONResponse({"error": "ÐÑÐ³ÑÑÐ·ÐºÐ° Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½Ð°"}, status_code=404)
+        return JSONResponse({"error": "ÃÂÃÂÃÂ³ÃÂÃÂÃÂ·ÃÂºÃÂ° ÃÂ½ÃÂµ ÃÂ½ÃÂ°ÃÂ¹ÃÂ´ÃÂµÃÂ½ÃÂ°"}, status_code=404)
     if (row["client_key"] or "").upper() != client_key:
-        return JSONResponse({"error": "ÐÐµÑ Ð´Ð¾ÑÑÑÐ¿Ð° Ðº ÑÑÐ¾Ð¹ Ð²ÑÐ³ÑÑÐ·ÐºÐµ"}, status_code=403)
+        return JSONResponse({"error": "ÃÂÃÂµÃÂ ÃÂ´ÃÂ¾ÃÂÃÂÃÂÃÂ¿ÃÂ° ÃÂº ÃÂÃÂÃÂ¾ÃÂ¹ ÃÂ²ÃÂÃÂ³ÃÂÃÂÃÂ·ÃÂºÃÂµ"}, status_code=403)
     base_dir = EXPORTS_DIR.resolve()
     target_path = Path(row["file_path"]).resolve()
     if base_dir not in target_path.parents or not target_path.is_file():
-        return JSONResponse({"error": "Ð¤Ð°Ð¹Ð» Ð²ÑÐ³ÑÑÐ·ÐºÐ¸ Ð¾ÑÑÑÑÑÑÐ²ÑÐµÑ"}, status_code=404)
+        return JSONResponse({"error": "ÃÂ¤ÃÂ°ÃÂ¹ÃÂ» ÃÂ²ÃÂÃÂ³ÃÂÃÂÃÂ·ÃÂºÃÂ¸ ÃÂ¾ÃÂÃÂÃÂÃÂÃÂÃÂÃÂ²ÃÂÃÂµÃÂ"}, status_code=404)
     return FileResponse(
         path=str(target_path),
         media_type="text/plain; charset=utf-8",
@@ -2099,34 +2099,34 @@ def _format_tg_media_label(msg) -> str:
     if not getattr(msg, "media", None):
         return ""
     if getattr(msg, "photo", None):
-        return "ð· Ð¤Ð¾ÑÐ¾"
+        return "Ã°ÂÂÂ· ÃÂ¤ÃÂ¾ÃÂÃÂ¾"
     if getattr(msg, "voice", None):
-        return "ð¤ ÐÐ¾Ð»Ð¾ÑÐ¾Ð²Ð¾Ðµ ÑÐ¾Ð¾Ð±ÑÐµÐ½Ð¸Ðµ"
+        return "Ã°ÂÂÂ¤ ÃÂÃÂ¾ÃÂ»ÃÂ¾ÃÂÃÂ¾ÃÂ²ÃÂ¾ÃÂµ ÃÂÃÂ¾ÃÂ¾ÃÂ±ÃÂÃÂµÃÂ½ÃÂ¸ÃÂµ"
     if getattr(msg, "video_note", None):
-        return "â­ ÐÐ¸Ð´ÐµÐ¾ÑÐ¾Ð¾Ð±ÑÐµÐ½Ð¸Ðµ"
+        return "Ã¢Â­Â ÃÂÃÂ¸ÃÂ´ÃÂµÃÂ¾ÃÂÃÂ¾ÃÂ¾ÃÂ±ÃÂÃÂµÃÂ½ÃÂ¸ÃÂµ"
     if getattr(msg, "video", None):
-        return "ð¬ ÐÐ¸Ð´ÐµÐ¾"
+        return "Ã°ÂÂÂ¬ ÃÂÃÂ¸ÃÂ´ÃÂµÃÂ¾"
     if getattr(msg, "sticker", None):
         alt = ""
         try:
             alt = msg.file.emoji or ""
         except Exception:
             pass
-        return f"ð Ð¡ÑÐ¸ÐºÐµÑ {alt}".strip()
+        return f"Ã°ÂÂÂ ÃÂ¡ÃÂÃÂ¸ÃÂºÃÂµÃÂ {alt}".strip()
     if getattr(msg, "gif", None):
-        return "ð GIF"
+        return "Ã°ÂÂÂ GIF"
     if getattr(msg, "document", None):
         fname = ""
         try:
             fname = msg.file.name or ""
         except Exception:
             pass
-        return f"ð Ð¤Ð°Ð¹Ð»{(': ' + fname[:28]) if fname else ''}"
+        return f"Ã°ÂÂÂ ÃÂ¤ÃÂ°ÃÂ¹ÃÂ»{(': ' + fname[:28]) if fname else ''}"
     if getattr(msg, "poll", None):
-        return "ð ÐÐ¿ÑÐ¾Ñ"
+        return "Ã°ÂÂÂ ÃÂÃÂ¿ÃÂÃÂ¾ÃÂ"
     if getattr(msg, "geo", None):
-        return "ð ÐÐµÐ¾Ð¿Ð¾Ð·Ð¸ÑÐ¸Ñ"
-    return "ð¦ ÐÐ»Ð¾Ð¶ÐµÐ½Ð¸Ðµ"
+        return "Ã°ÂÂÂ ÃÂÃÂµÃÂ¾ÃÂ¿ÃÂ¾ÃÂ·ÃÂ¸ÃÂÃÂ¸ÃÂ"
+    return "Ã°ÂÂÂ¦ ÃÂÃÂ»ÃÂ¾ÃÂ¶ÃÂµÃÂ½ÃÂ¸ÃÂµ"
 
 
 def _format_tg_timestamp(dt_obj) -> tuple[str, str]:
@@ -2137,9 +2137,9 @@ def _format_tg_timestamp(dt_obj) -> tuple[str, str]:
         now_dt = _dt.now(local_dt.tzinfo)
         time_s = local_dt.strftime("%H:%M")
         if local_dt.date() == now_dt.date():
-            date_s = "Ð¡ÐµÐ³Ð¾Ð´Ð½Ñ"
+            date_s = "ÃÂ¡ÃÂµÃÂ³ÃÂ¾ÃÂ´ÃÂ½ÃÂ"
         elif (now_dt.date() - local_dt.date()).days == 1:
-            date_s = "ÐÑÐµÑÐ°"
+            date_s = "ÃÂÃÂÃÂµÃÂÃÂ°"
         else:
             date_s = local_dt.strftime("%d.%m.%Y")
         return time_s, date_s
@@ -2158,7 +2158,7 @@ async def _fetch_tg_viewer_dialogs(acc_row: dict, force_refresh: bool = False) -
 
     session_str = decrypt_secret(acc_row.get("session_string") or "")
     if not session_str:
-        return 400, {"error": "Ð¡ÐµÑÑÐ¸Ñ Ð°ÐºÐºÐ°ÑÐ½ÑÐ° Ð¿ÑÑÑÐ° Ð¸Ð»Ð¸ Ð½Ðµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½Ð°"}
+        return 400, {"error": "ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂÃÂ° ÃÂ¿ÃÂÃÂÃÂÃÂ° ÃÂ¸ÃÂ»ÃÂ¸ ÃÂ½ÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ÃÂ°"}
 
     lock = _get_tg_viewer_lock(acc_id)
     async with lock:
@@ -2172,8 +2172,8 @@ async def _fetch_tg_viewer_dialogs(acc_row: dict, force_refresh: bool = False) -
         try:
             await client.connect()
             if not await client.is_user_authorized():
-                set_tg_account_status(acc_id, ACCOUNT_STATUS_SESSION_LOST, "Ð¡ÐµÑÑÐ¸Ñ Ð½Ðµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½Ð°")
-                return 401, {"error": "Ð¡ÐµÑÑÐ¸Ñ Ð°ÐºÐºÐ°ÑÐ½ÑÐ° ÑÐ»ÐµÑÐµÐ»Ð° Ð¸Ð»Ð¸ Ð½Ðµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½Ð°"}
+                set_tg_account_status(acc_id, ACCOUNT_STATUS_SESSION_LOST, "ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ½ÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ÃÂ°")
+                return 401, {"error": "ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂÃÂ° ÃÂÃÂ»ÃÂµÃÂÃÂµÃÂ»ÃÂ° ÃÂ¸ÃÂ»ÃÂ¸ ÃÂ½ÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ÃÂ°"}
 
             me = await client.get_me()
             acc_title = acc_row.get("phone") or ""
@@ -2199,7 +2199,7 @@ async def _fetch_tg_viewer_dialogs(acc_row: dict, force_refresh: bool = False) -
                 time_str = ""
                 if last_msg:
                     time_str, date_lbl = _format_tg_timestamp(getattr(last_msg, "date", None))
-                    if date_lbl not in ("Ð¡ÐµÐ³Ð¾Ð´Ð½Ñ", ""):
+                    if date_lbl not in ("ÃÂ¡ÃÂµÃÂ³ÃÂ¾ÃÂ´ÃÂ½ÃÂ", ""):
                         time_str = date_lbl
                     media_lbl = _format_tg_media_label(last_msg)
                     raw_txt = (getattr(last_msg, "message", "") or "").strip().replace("\n", " ")
@@ -2210,11 +2210,11 @@ async def _fetch_tg_viewer_dialogs(acc_row: dict, force_refresh: bool = False) -
                     else:
                         preview = raw_txt
                     if getattr(last_msg, "out", False) and preview:
-                        preview = f"ÐÑ: {preview}"
+                        preview = f"ÃÂÃÂ: {preview}"
 
                 dialogs_out.append({
                     "peer_id": int(d.id),
-                    "title": d.name or "ÐÐµÐ· Ð½Ð°Ð·Ð²Ð°Ð½Ð¸Ñ",
+                    "title": d.name or "ÃÂÃÂµÃÂ· ÃÂ½ÃÂ°ÃÂ·ÃÂ²ÃÂ°ÃÂ½ÃÂ¸ÃÂ",
                     "username": getattr(ent, "username", "") or "",
                     "chat_type": ctype,
                     "unread_count": int(d.unread_count or 0),
@@ -2232,7 +2232,7 @@ async def _fetch_tg_viewer_dialogs(acc_row: dict, force_refresh: bool = False) -
             mapped_status, reason = classify_tg_error(e)
             if mapped_status:
                 set_tg_account_status(acc_id, mapped_status, reason)
-            return 502, {"error": f"ÐÑÐ¸Ð±ÐºÐ° Telegram: {reason}"}
+            return 502, {"error": f"ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ° Telegram: {reason}"}
         finally:
             try:
                 await client.disconnect()
@@ -2251,7 +2251,7 @@ async def _fetch_tg_viewer_messages(acc_row: dict, peer_id: int, force_refresh: 
 
     session_str = decrypt_secret(acc_row.get("session_string") or "")
     if not session_str:
-        return 400, {"error": "Ð¡ÐµÑÑÐ¸Ñ Ð°ÐºÐºÐ°ÑÐ½ÑÐ° Ð¿ÑÑÑÐ° Ð¸Ð»Ð¸ Ð½Ðµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½Ð°"}
+        return 400, {"error": "ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂÃÂ° ÃÂ¿ÃÂÃÂÃÂÃÂ° ÃÂ¸ÃÂ»ÃÂ¸ ÃÂ½ÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ÃÂ°"}
 
     lock = _get_tg_viewer_lock(acc_id)
     async with lock:
@@ -2265,12 +2265,12 @@ async def _fetch_tg_viewer_messages(acc_row: dict, peer_id: int, force_refresh: 
         try:
             await client.connect()
             if not await client.is_user_authorized():
-                set_tg_account_status(acc_id, ACCOUNT_STATUS_SESSION_LOST, "Ð¡ÐµÑÑÐ¸Ñ Ð½Ðµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½Ð°")
-                return 401, {"error": "Ð¡ÐµÑÑÐ¸Ñ Ð°ÐºÐºÐ°ÑÐ½ÑÐ° ÑÐ»ÐµÑÐµÐ»Ð° Ð¸Ð»Ð¸ Ð½Ðµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½Ð°"}
+                set_tg_account_status(acc_id, ACCOUNT_STATUS_SESSION_LOST, "ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ½ÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ÃÂ°")
+                return 401, {"error": "ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂÃÂ° ÃÂÃÂ»ÃÂµÃÂÃÂµÃÂ»ÃÂ° ÃÂ¸ÃÂ»ÃÂ¸ ÃÂ½ÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ÃÂ°"}
 
             entity = await client.get_entity(int(peer_id))
             uname = getattr(entity, "username", None)
-            subtitle = f"@{uname}" if uname else "ÐÑÑÐ¾ÑÐ¸Ñ Ð¿ÐµÑÐµÐ¿Ð¸ÑÐºÐ¸ (Ð¿Ð¾ÑÐ»ÐµÐ´Ð½Ð¸Ðµ 45)"
+            subtitle = f"@{uname}" if uname else "ÃÂÃÂÃÂÃÂ¾ÃÂÃÂ¸ÃÂ ÃÂ¿ÃÂµÃÂÃÂµÃÂ¿ÃÂ¸ÃÂÃÂºÃÂ¸ (ÃÂ¿ÃÂ¾ÃÂÃÂ»ÃÂµÃÂ´ÃÂ½ÃÂ¸ÃÂµ 45)"
 
             raw_msgs = await client.get_messages(entity, limit=45)
             by_id = {int(x.id): x for x in raw_msgs if getattr(x, "id", None) is not None}
@@ -2293,7 +2293,7 @@ async def _fetch_tg_viewer_messages(acc_row: dict, peer_id: int, force_refresh: 
                     orig = by_id.get(int(rep_id))
                     if orig:
                         if getattr(orig, "out", False):
-                            reply_author = "ÐÑ"
+                            reply_author = "ÃÂÃÂ"
                         elif getattr(orig, "sender", None):
                             os_obj = orig.sender
                             reply_author = " ".join(
@@ -2322,7 +2322,7 @@ async def _fetch_tg_viewer_messages(acc_row: dict, peer_id: int, force_refresh: 
             mapped_status, reason = classify_tg_error(e)
             if mapped_status:
                 set_tg_account_status(acc_id, mapped_status, reason)
-            return 502, {"error": f"ÐÑÐ¸Ð±ÐºÐ° Ð·Ð°Ð³ÑÑÐ·ÐºÐ¸ ÑÐ°ÑÐ°: {reason}"}
+            return 502, {"error": f"ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ° ÃÂ·ÃÂ°ÃÂ³ÃÂÃÂÃÂ·ÃÂºÃÂ¸ ÃÂÃÂ°ÃÂÃÂ°: {reason}"}
         finally:
             try:
                 await client.disconnect()
@@ -2334,13 +2334,13 @@ async def _send_tg_viewer_message(acc_row: dict, peer_id: int, text: str, reply_
     acc_id = int(acc_row["id"])
     clean_text = (text or "").strip()
     if not clean_text:
-        return 400, {"error": "ÐÑÑÑÐ¾Ðµ ÑÐ¾Ð¾Ð±ÑÐµÐ½Ð¸Ðµ"}
+        return 400, {"error": "ÃÂÃÂÃÂÃÂÃÂ¾ÃÂµ ÃÂÃÂ¾ÃÂ¾ÃÂ±ÃÂÃÂµÃÂ½ÃÂ¸ÃÂµ"}
     if len(clean_text) > 4096:
-        return 400, {"error": "Ð¡Ð¾Ð¾Ð±ÑÐµÐ½Ð¸Ðµ ÑÐ»Ð¸ÑÐºÐ¾Ð¼ Ð´Ð»Ð¸Ð½Ð½Ð¾Ðµ (Ð¼Ð°ÐºÑÐ¸Ð¼ÑÐ¼ 4096 ÑÐ¸Ð¼Ð²Ð¾Ð»Ð¾Ð²)"}
+        return 400, {"error": "ÃÂ¡ÃÂ¾ÃÂ¾ÃÂ±ÃÂÃÂµÃÂ½ÃÂ¸ÃÂµ ÃÂÃÂ»ÃÂ¸ÃÂÃÂºÃÂ¾ÃÂ¼ ÃÂ´ÃÂ»ÃÂ¸ÃÂ½ÃÂ½ÃÂ¾ÃÂµ (ÃÂ¼ÃÂ°ÃÂºÃÂÃÂ¸ÃÂ¼ÃÂÃÂ¼ 4096 ÃÂÃÂ¸ÃÂ¼ÃÂ²ÃÂ¾ÃÂ»ÃÂ¾ÃÂ²)"}
 
     session_str = decrypt_secret(acc_row.get("session_string") or "")
     if not session_str:
-        return 400, {"error": "Ð¡ÐµÑÑÐ¸Ñ Ð°ÐºÐºÐ°ÑÐ½ÑÐ° Ð¿ÑÑÑÐ° Ð¸Ð»Ð¸ Ð½Ðµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½Ð°"}
+        return 400, {"error": "ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂÃÂ° ÃÂ¿ÃÂÃÂÃÂÃÂ° ÃÂ¸ÃÂ»ÃÂ¸ ÃÂ½ÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ÃÂ°"}
 
     lock = _get_tg_viewer_lock(acc_id)
     async with lock:
@@ -2349,8 +2349,8 @@ async def _send_tg_viewer_message(acc_row: dict, peer_id: int, text: str, reply_
         try:
             await client.connect()
             if not await client.is_user_authorized():
-                set_tg_account_status(acc_id, ACCOUNT_STATUS_SESSION_LOST, "Ð¡ÐµÑÑÐ¸Ñ Ð½Ðµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½Ð°")
-                return 401, {"error": "Ð¡ÐµÑÑÐ¸Ñ Ð°ÐºÐºÐ°ÑÐ½ÑÐ° ÑÐ»ÐµÑÐµÐ»Ð° Ð¸Ð»Ð¸ Ð½Ðµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½Ð°"}
+                set_tg_account_status(acc_id, ACCOUNT_STATUS_SESSION_LOST, "ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ½ÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ÃÂ°")
+                return 401, {"error": "ÃÂ¡ÃÂµÃÂÃÂÃÂ¸ÃÂ ÃÂ°ÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂÃÂ° ÃÂÃÂ»ÃÂµÃÂÃÂµÃÂ»ÃÂ° ÃÂ¸ÃÂ»ÃÂ¸ ÃÂ½ÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½ÃÂ°"}
 
             entity = await client.get_entity(int(peer_id))
             if reply_to_msg_id:
@@ -2363,7 +2363,7 @@ async def _send_tg_viewer_message(acc_row: dict, peer_id: int, text: str, reply_
             if not t_str:
                 t_str = _dt.now().strftime("%H:%M")
             if not d_lbl:
-                d_lbl = "Ð¡ÐµÐ³Ð¾Ð´Ð½Ñ"
+                d_lbl = "ÃÂ¡ÃÂµÃÂ³ÃÂ¾ÃÂ´ÃÂ½ÃÂ"
 
             return 200, {
                 "ok": True,
@@ -2381,7 +2381,7 @@ async def _send_tg_viewer_message(acc_row: dict, peer_id: int, text: str, reply_
             mapped_status, reason = classify_tg_error(e)
             if mapped_status:
                 set_tg_account_status(acc_id, mapped_status, reason)
-            return 502, {"error": f"ÐÑÐ¸Ð±ÐºÐ° Ð¾ÑÐ¿ÑÐ°Ð²ÐºÐ¸: {reason}"}
+            return 502, {"error": f"ÃÂÃÂÃÂ¸ÃÂ±ÃÂºÃÂ° ÃÂ¾ÃÂÃÂ¿ÃÂÃÂ°ÃÂ²ÃÂºÃÂ¸: {reason}"}
         finally:
             try:
                 await client.disconnect()
@@ -2393,7 +2393,7 @@ async def _send_tg_viewer_message(acc_row: dict, peer_id: int, text: str, reply_
 async def client_tg_viewer_dialogs(request: Request, acc_id: int, refresh: int = 0):
     client_key = get_session_key_from_request(request)
     if not get_authorized_client(client_key):
-        return JSONResponse({"error": "ÐÐµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½"}, status_code=401)
+        return JSONResponse({"error": "ÃÂÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½"}, status_code=401)
     cands = _client_key_candidates(client_key)
     placeholders = ",".join("?" for _ in cands)
     db = get_db()
@@ -2403,7 +2403,7 @@ async def client_tg_viewer_dialogs(request: Request, acc_id: int, refresh: int =
     ).fetchone()
     db.close()
     if not row:
-        return JSONResponse({"error": "ÐÐºÐºÐ°ÑÐ½Ñ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½"}, status_code=404)
+        return JSONResponse({"error": "ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂ½ÃÂµ ÃÂ½ÃÂ°ÃÂ¹ÃÂ´ÃÂµÃÂ½"}, status_code=404)
     code, payload = await _fetch_tg_viewer_dialogs(dict(row), force_refresh=bool(refresh))
     return JSONResponse(payload, status_code=code)
 
@@ -2412,7 +2412,7 @@ async def client_tg_viewer_dialogs(request: Request, acc_id: int, refresh: int =
 async def client_tg_viewer_messages(request: Request, acc_id: int, peer_id: int, refresh: int = 0):
     client_key = get_session_key_from_request(request)
     if not get_authorized_client(client_key):
-        return JSONResponse({"error": "ÐÐµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½"}, status_code=401)
+        return JSONResponse({"error": "ÃÂÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½"}, status_code=401)
     cands = _client_key_candidates(client_key)
     placeholders = ",".join("?" for _ in cands)
     db = get_db()
@@ -2422,7 +2422,7 @@ async def client_tg_viewer_messages(request: Request, acc_id: int, peer_id: int,
     ).fetchone()
     db.close()
     if not row:
-        return JSONResponse({"error": "ÐÐºÐºÐ°ÑÐ½Ñ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½"}, status_code=404)
+        return JSONResponse({"error": "ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂ½ÃÂµ ÃÂ½ÃÂ°ÃÂ¹ÃÂ´ÃÂµÃÂ½"}, status_code=404)
     code, payload = await _fetch_tg_viewer_messages(dict(row), peer_id, force_refresh=bool(refresh))
     return JSONResponse(payload, status_code=code)
 
@@ -2432,7 +2432,7 @@ async def client_tg_viewer_messages(request: Request, acc_id: int, peer_id: int,
 async def client_tg_viewer_send(request: Request, acc_id: int, peer_id: int):
     client_key = get_session_key_from_request(request)
     if not get_authorized_client(client_key):
-        return JSONResponse({"error": "ÐÐµ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½"}, status_code=401)
+        return JSONResponse({"error": "ÃÂÃÂµ ÃÂ°ÃÂ²ÃÂÃÂ¾ÃÂÃÂ¸ÃÂ·ÃÂ¾ÃÂ²ÃÂ°ÃÂ½"}, status_code=401)
     try:
         body = await request.json()
     except Exception:
@@ -2449,7 +2449,7 @@ async def client_tg_viewer_send(request: Request, acc_id: int, peer_id: int):
     ).fetchone()
     db.close()
     if not row:
-        return JSONResponse({"error": "ÐÐºÐºÐ°ÑÐ½Ñ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½"}, status_code=404)
+        return JSONResponse({"error": "ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂ½ÃÂµ ÃÂ½ÃÂ°ÃÂ¹ÃÂ´ÃÂµÃÂ½"}, status_code=404)
     code, payload = await _send_tg_viewer_message(dict(row), peer_id, text, reply_to_msg_id=reply_id)
     return JSONResponse(payload, status_code=code)
 
@@ -2457,12 +2457,12 @@ async def client_tg_viewer_send(request: Request, acc_id: int, peer_id: int):
 @app.get(f"{SECRET_PATH}/tg-viewer/{{acc_id}}/dialogs")
 async def admin_tg_viewer_dialogs(request: Request, acc_id: int, refresh: int = 0):
     if not is_admin_authenticated(request):
-        return JSONResponse({"error": "Ð¢ÑÐµÐ±ÑÐµÑÑÑ Ð´Ð¾ÑÑÑÐ¿ Ð°Ð´Ð¼Ð¸Ð½Ð¸ÑÑÑÐ°ÑÐ¾ÑÐ°"}, status_code=403)
+        return JSONResponse({"error": "ÃÂ¢ÃÂÃÂµÃÂ±ÃÂÃÂµÃÂÃÂÃÂ ÃÂ´ÃÂ¾ÃÂÃÂÃÂÃÂ¿ ÃÂ°ÃÂ´ÃÂ¼ÃÂ¸ÃÂ½ÃÂ¸ÃÂÃÂÃÂÃÂ°ÃÂÃÂ¾ÃÂÃÂ°"}, status_code=403)
     db = get_db()
     row = db.execute("SELECT * FROM client_tg_accounts WHERE id = ?", (acc_id,)).fetchone()
     db.close()
     if not row:
-        return JSONResponse({"error": "ÐÐºÐºÐ°ÑÐ½Ñ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½"}, status_code=404)
+        return JSONResponse({"error": "ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂ½ÃÂµ ÃÂ½ÃÂ°ÃÂ¹ÃÂ´ÃÂµÃÂ½"}, status_code=404)
     code, payload = await _fetch_tg_viewer_dialogs(dict(row), force_refresh=bool(refresh))
     return JSONResponse(payload, status_code=code)
 
@@ -2470,12 +2470,12 @@ async def admin_tg_viewer_dialogs(request: Request, acc_id: int, refresh: int = 
 @app.get(f"{SECRET_PATH}/tg-viewer/{{acc_id}}/messages/{{peer_id}}")
 async def admin_tg_viewer_messages(request: Request, acc_id: int, peer_id: int, refresh: int = 0):
     if not is_admin_authenticated(request):
-        return JSONResponse({"error": "Ð¢ÑÐµÐ±ÑÐµÑÑÑ Ð´Ð¾ÑÑÑÐ¿ Ð°Ð´Ð¼Ð¸Ð½Ð¸ÑÑÑÐ°ÑÐ¾ÑÐ°"}, status_code=403)
+        return JSONResponse({"error": "ÃÂ¢ÃÂÃÂµÃÂ±ÃÂÃÂµÃÂÃÂÃÂ ÃÂ´ÃÂ¾ÃÂÃÂÃÂÃÂ¿ ÃÂ°ÃÂ´ÃÂ¼ÃÂ¸ÃÂ½ÃÂ¸ÃÂÃÂÃÂÃÂ°ÃÂÃÂ¾ÃÂÃÂ°"}, status_code=403)
     db = get_db()
     row = db.execute("SELECT * FROM client_tg_accounts WHERE id = ?", (acc_id,)).fetchone()
     db.close()
     if not row:
-        return JSONResponse({"error": "ÐÐºÐºÐ°ÑÐ½Ñ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½"}, status_code=404)
+        return JSONResponse({"error": "ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂ½ÃÂµ ÃÂ½ÃÂ°ÃÂ¹ÃÂ´ÃÂµÃÂ½"}, status_code=404)
     code, payload = await _fetch_tg_viewer_messages(dict(row), peer_id, force_refresh=bool(refresh))
     return JSONResponse(payload, status_code=code)
 
@@ -2483,7 +2483,7 @@ async def admin_tg_viewer_messages(request: Request, acc_id: int, peer_id: int, 
 @app.post(f"{SECRET_PATH}/tg-viewer/{{acc_id}}/send/{{peer_id}}")
 async def admin_tg_viewer_send(request: Request, acc_id: int, peer_id: int):
     if not is_admin_authenticated(request):
-        return JSONResponse({"error": "Ð¢ÑÐµÐ±ÑÐµÑÑÑ Ð´Ð¾ÑÑÑÐ¿ Ð°Ð´Ð¼Ð¸Ð½Ð¸ÑÑÑÐ°ÑÐ¾ÑÐ°"}, status_code=403)
+        return JSONResponse({"error": "ÃÂ¢ÃÂÃÂµÃÂ±ÃÂÃÂµÃÂÃÂÃÂ ÃÂ´ÃÂ¾ÃÂÃÂÃÂÃÂ¿ ÃÂ°ÃÂ´ÃÂ¼ÃÂ¸ÃÂ½ÃÂ¸ÃÂÃÂÃÂÃÂ°ÃÂÃÂ¾ÃÂÃÂ°"}, status_code=403)
     try:
         body = await request.json()
     except Exception:
@@ -2493,6 +2493,6 @@ async def admin_tg_viewer_send(request: Request, acc_id: int, peer_id: int):
     row = db.execute("SELECT * FROM client_tg_accounts WHERE id = ?", (acc_id,)).fetchone()
     db.close()
     if not row:
-        return JSONResponse({"error": "ÐÐºÐºÐ°ÑÐ½Ñ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½"}, status_code=404)
+        return JSONResponse({"error": "ÃÂÃÂºÃÂºÃÂ°ÃÂÃÂ½ÃÂ ÃÂ½ÃÂµ ÃÂ½ÃÂ°ÃÂ¹ÃÂ´ÃÂµÃÂ½"}, status_code=404)
     code, payload = await _send_tg_viewer_message(dict(row), peer_id, text)
     return JSONResponse(payload, status_code=code)
