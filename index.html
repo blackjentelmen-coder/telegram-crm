@@ -1,1735 +1,1922 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GHOSTCORE | Личный кабинет</title>
-<style>
-:root {
---bg-main: #060609;
---panel-bg: #110b0e;
---panel-border: #4a121d;
---neon-red: #ff1e42;
---neon-red-soft: rgba(255, 30, 66, 0.28);
---green-btn: #0e241b;
---green-border: #14532d;
---green-text: #22c55e;
---amber-bg: rgba(245, 158, 11, 0.14);
---amber-border: rgba(245, 158, 11, 0.45);
---amber-text: #fbbf24;
---text-main: #f5f5f7;
---text-muted: #9e969b;
-}
-* { box-sizing: border-box; }
-body {
-margin: 0;
-padding: 12px;
-min-height: 100vh;
-background: radial-gradient(circle at top, #18070c 0%, var(--bg-main) 65%);
-color: var(--text-main);
-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
-.shell {
-width: 100%;
-max-width: 430px;
-margin: 0 auto;
-}
-.nav-bar {
-display: flex;
-align-items: center;
-justify-content: space-between;
-padding: 8px 4px 14px 4px;
-gap: 10px;
-}
-.nav-left {
-display: flex;
-align-items: center;
-gap: 10px;
-}
-.burger-btn {
-width: 38px;
-height: 38px;
-background: #14090d;
-border: 1.5px solid var(--panel-border);
-border-radius: 8px;
-display: flex;
-flex-direction: column;
-justify-content: center;
-align-items: center;
-gap: 4px;
-cursor: pointer;
-padding: 0;
-flex: 0 0 auto;
-}
-.burger-btn span {
-width: 18px;
-height: 2px;
-background: var(--text-main);
-border-radius: 2px;
-}
-.logo-title {
-font-size: 18px;
-font-weight: 800;
-letter-spacing: 1.5px;
-color: var(--neon-red);
-text-shadow: 0 0 12px var(--neon-red-soft);
-text-transform: uppercase;
-}
-.exit-link {
-padding: 7px 12px;
-border-radius: 8px;
-background: #151216;
-border: 1px solid #2b2228;
-color: var(--text-main);
-text-decoration: none;
-font-size: 12px;
-font-weight: 600;
-white-space: nowrap;
-}
-.drawer-mask {
-position: fixed;
-inset: 0;
-background: rgba(0, 0, 0, 0.72);
-z-index: 80;
-display: none;
-}
-.drawer-mask.open { display: block; }
-.drawer {
-position: fixed;
-top: 0;
-left: 0;
-width: 275px;
-max-width: 82vw;
-height: 100vh;
-background: #0d080b;
-border-right: 1.5px solid var(--panel-border);
-z-index: 90;
-padding: 16px;
-transform: translateX(-100%);
-transition: transform 0.2s ease;
-display: flex;
-flex-direction: column;
-gap: 8px;
-overflow-y: auto;
-}
-.drawer.open { transform: translateX(0); }
-.drawer-top {
-display: flex;
-justify-content: space-between;
-align-items: center;
-padding-bottom: 10px;
-border-bottom: 1px solid var(--panel-border);
-}
-.drawer-close {
-background: #1a0d12;
-border: 1px solid var(--panel-border);
-color: var(--text-main);
-border-radius: 6px;
-width: 28px;
-height: 28px;
-cursor: pointer;
-}
-.drawer-cap {
-font-size: 10px;
-text-transform: uppercase;
-letter-spacing: 1px;
-color: var(--text-muted);
-margin-top: 8px;
-}
-.drawer-btn {
-width: 100%;
-text-align: left;
-padding: 10px 12px;
-border-radius: 8px;
-background: #160c10;
-border: 1px solid #351119;
-color: var(--text-main);
-font-size: 13px;
-font-weight: 600;
-cursor: pointer;
-text-decoration: none;
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 8px;
-}
-.drawer-btn.active, .drawer-btn:hover {
-border-color: var(--neon-red);
-background: rgba(255, 30, 66, 0.14);
-}
-.badge-count {
-background: var(--neon-red);
-color: #fff;
-font-size: 10px;
-font-weight: 800;
-padding: 2px 6px;
-border-radius: 999px;
-}
-.frame-card {
-background: var(--panel-bg);
-border: 1.5px solid var(--panel-border);
-border-radius: 12px;
-padding: 14px;
-margin-bottom: 12px;
-box-shadow: inset 0 0 18px rgba(255, 30, 66, 0.06);
-}
-.frame-title {
-font-size: 12px;
-font-weight: 800;
-letter-spacing: 1px;
-text-transform: uppercase;
-color: var(--text-main);
-margin-bottom: 12px;
-}
-.field-label {
-display: block;
-font-size: 10px;
-font-weight: 700;
-letter-spacing: 0.8px;
-text-transform: uppercase;
-color: var(--text-muted);
-margin: 10px 0 6px 0;
-}
-.field-box, .area-box, .select-box {
-width: 100%;
-padding: 10px 12px;
-background: #14090d;
-border: 1px solid #45121c;
-border-radius: 8px;
-color: var(--text-main);
-font-size: 13px;
-outline: none;
-}
-.field-box:focus, .area-box:focus, .select-box:focus {
-border-color: var(--neon-red);
-box-shadow: 0 0 8px var(--neon-red-soft);
-}
-.area-box {
-min-height: 76px;
-resize: vertical;
-font-family: inherit;
-}
-.key-row {
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 8px;
-background: #090507;
-border: 1px solid var(--neon-red);
-border-radius: 8px;
-padding: 10px 12px;
-}
-.key-val {
-font-family: monospace;
-font-size: 16px;
-font-weight: 800;
-letter-spacing: 1.5px;
-color: #fff;
-user-select: all;
-}
-.copy-btn {
-padding: 6px 10px;
-border-radius: 6px;
-background: #1c0c12;
-border: 1px solid var(--panel-border);
-color: var(--text-main);
-font-size: 11px;
-font-weight: 700;
-cursor: pointer;
-white-space: nowrap;
-}
-.stats-row {
-display: grid;
-grid-template-columns: 1fr 1fr;
-gap: 8px;
-margin-top: 12px;
-}
-.stat-box {
-background: #14090d;
-border: 1px solid #351119;
-border-radius: 8px;
-padding: 10px;
-}
-.stat-num {
-font-size: 16px;
-font-weight: 800;
-color: var(--neon-red);
-}
-.stat-cap {
-font-size: 10px;
-color: var(--text-muted);
-text-transform: uppercase;
-margin-top: 2px;
-}
-.btn-red {
-width: 100%;
-padding: 11px 14px;
-margin-top: 12px;
-border: none;
-border-radius: 8px;
-background: linear-gradient(135deg, #c71230, var(--neon-red));
-color: #fff;
-font-size: 12px;
-font-weight: 800;
-letter-spacing: 0.8px;
-text-transform: uppercase;
-cursor: pointer;
-box-shadow: 0 0 12px var(--neon-red-soft);
-display: block;
-text-align: center;
-text-decoration: none;
-}
-.btn-green {
-width: 100%;
-padding: 11px 14px;
-margin-top: 8px;
-border: 1px solid var(--green-border);
-border-radius: 8px;
-background: var(--green-btn);
-color: var(--green-text);
-font-size: 12px;
-font-weight: 800;
-letter-spacing: 0.8px;
-text-transform: uppercase;
-cursor: pointer;
-display: block;
-text-align: center;
-text-decoration: none;
-}
-.btn-mini {
-padding: 6px 10px;
-border-radius: 6px;
-border: 1px solid #45121c;
-background: #1a0c12;
-color: var(--text-main);
-font-size: 11px;
-font-weight: 700;
-cursor: pointer;
-}
-.btn-mini:hover {
-border-color: var(--neon-red);
-}
-.btn-mini-danger {
-border-color: rgba(255, 30, 66, 0.5);
-color: #ff6b81;
-}
-.or-divider {
-text-align: center;
-font-size: 10px;
-letter-spacing: 1px;
-text-transform: uppercase;
-color: var(--text-muted);
-margin: 12px 0 4px 0;
-}
-.mode-grid {
-display: grid;
-grid-template-columns: 1fr 1fr;
-gap: 8px;
-}
-.mode-btn {
-padding: 10px 8px;
-border-radius: 8px;
-background: #140a0e;
-border: 1px solid #351119;
-color: var(--text-main);
-font-size: 11px;
-font-weight: 700;
-text-transform: uppercase;
-cursor: pointer;
-text-align: center;
-}
-.mode-btn.active {
-border-color: var(--neon-red);
-background: rgba(255, 30, 66, 0.14);
-}
-.two-cols {
-display: grid;
-grid-template-columns: 1fr 1fr;
-gap: 8px;
-}
-.toast {
-background: rgba(255, 30, 66, 0.15);
-border: 1px solid var(--neon-red);
-border-radius: 8px;
-padding: 9px 12px;
-font-size: 12px;
-margin-bottom: 12px;
-display: none;
-}
-.acc-list {
-display: flex;
-flex-direction: column;
-gap: 8px;
-margin-top: 14px;
-}
-.acc-card {
-background: #0b0608;
-border: 1px solid #351119;
-border-radius: 9px;
-padding: 10px 12px;
-}
-.acc-top {
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 8px;
-}
-.acc-phone {
-font-family: monospace;
-font-size: 13px;
-font-weight: 700;
-color: #fff;
-}
-.status-badge {
-font-size: 10px;
-font-weight: 800;
-text-transform: uppercase;
-letter-spacing: 0.5px;
-padding: 3px 8px;
-border-radius: 999px;
-white-space: nowrap;
-}
-.st-active {
-background: var(--green-btn);
-border: 1px solid var(--green-border);
-color: var(--green-text);
-}
-.st-spam {
-background: var(--amber-bg);
-border: 1px solid var(--amber-border);
-color: var(--amber-text);
-}
-.st-lost {
-background: rgba(255, 30, 66, 0.18);
-border: 1px solid var(--neon-red);
-color: #ff6b81;
-}
-.st-pending {
-background: #191318;
-border: 1px solid #443440;
-color: var(--text-muted);
-}
-.acc-reason {
-font-size: 11px;
-color: var(--text-muted);
-margin-top: 5px;
-}
-.acc-actions {
-display: flex;
-gap: 6px;
-margin-top: 8px;
-flex-wrap: wrap;
-}
-.code-inline-form {
-display: flex;
-gap: 6px;
-margin-top: 8px;
-width: 100%;
-}
-.code-inline-form input {
-flex: 1;
-padding: 6px 9px;
-font-size: 12px;
-}
-.notif-list {
-display: flex;
-flex-direction: column;
-gap: 8px;
-}
-.notif-item {
-background: #0b0608;
-border: 1px solid #351119;
-border-radius: 8px;
-padding: 9px 11px;
-}
-.notif-item.unread {
-border-color: var(--neon-red);
-}
-.notif-head {
-display: flex;
-justify-content: space-between;
-gap: 8px;
-font-size: 11px;
-font-weight: 700;
-color: var(--neon-red);
-}
-.notif-time {
-color: var(--text-muted);
-font-weight: 500;
-}
-.notif-body {
-font-size: 12px;
-color: var(--text-main);
-margin-top: 4px;
-line-height: 1.35;
-}
-.empty-hint {
-font-size: 12px;
-color: var(--text-muted);
-text-align: center;
-padding: 10px 0;
-}
-.camp-panel {
-margin-top: 14px;
-padding-top: 12px;
-border-top: 1px solid #351119;
-}
-.camp-summary {
-font-size: 11px;
-color: var(--text-muted);
-margin-bottom: 8px;
-}
-.camp-box {
-background: #0b0608;
-border: 1px solid #2e1018;
-border-radius: 8px;
-padding: 8px 10px;
-margin-bottom: 8px;
-max-height: 110px;
-overflow-y: auto;
-font-size: 11px;
-line-height: 1.4;
-}
-.export-list {
-display: flex;
-flex-direction: column;
-gap: 8px;
-margin-top: 8px;
-}
-.export-item {
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 10px;
-background: #0b0608;
-border: 1px solid #351119;
-border-radius: 8px;
-padding: 9px 11px;
-}
-.export-meta {
-min-width: 0;
-}
-.export-title {
-font-size: 12px;
-font-weight: 700;
-color: #fff;
-}
-.export-sub {
-font-size: 10.5px;
-color: var(--text-muted);
-margin-top: 2px;
-}
-.export-dl {
-padding: 6px 10px;
-border-radius: 7px;
-background: linear-gradient(135deg, #c71230, var(--neon-red));
-color: #fff;
-text-decoration: none;
-font-size: 11px;
-font-weight: 800;
-white-space: nowrap;
-flex: 0 0 auto;
-}
-.camp-box-title {
-font-size: 10px;
-font-weight: 800;
-text-transform: uppercase;
-letter-spacing: 0.6px;
-margin-bottom: 4px;
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GHOSTCORE | Личный кабинет</title>
+    <style>
+        :root {
+            --bg-main: #060609;
+            --panel-bg: #110b0e;
+            --panel-border: #4a121d;
+            --neon-red: #ff1e42;
+            --neon-red-soft: rgba(255, 30, 66, 0.28);
+            --green-btn: #0e241b;
+            --green-border: #14532d;
+            --green-text: #22c55e;
+            --amber-bg: rgba(245, 158, 11, 0.14);
+            --amber-border: rgba(245, 158, 11, 0.45);
+            --amber-text: #fbbf24;
+            --text-main: #f5f5f7;
+            --text-muted: #9e969b;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 12px;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #18070c 0%, var(--bg-main) 65%);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        .shell {
+            width: 100%;
+            max-width: 430px;
+            margin: 0 auto;
+        }
+        .nav-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 4px 14px 4px;
+            gap: 10px;
+        }
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .burger-btn {
+            width: 38px;
+            height: 38px;
+            background: #14090d;
+            border: 1.5px solid var(--panel-border);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 0;
+            flex: 0 0 auto;
+        }
+        .burger-btn span {
+            width: 18px;
+            height: 2px;
+            background: var(--text-main);
+            border-radius: 2px;
+        }
+        .logo-title {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            color: var(--neon-red);
+            text-shadow: 0 0 12px var(--neon-red-soft);
+            text-transform: uppercase;
+        }
+        .exit-link {
+            padding: 7px 12px;
+            border-radius: 8px;
+            background: #151216;
+            border: 1px solid #2b2228;
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .drawer-mask {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            z-index: 80;
+            display: none;
+        }
+        .drawer-mask.open { display: block; }
+        .drawer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 275px;
+            max-width: 82vw;
+            height: 100vh;
+            background: #0d080b;
+            border-right: 1.5px solid var(--panel-border);
+            z-index: 90;
+            padding: 16px;
+            transform: translateX(-100%);
+            transition: transform 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+        }
+        .drawer.open { transform: translateX(0); }
+        .drawer-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--panel-border);
+        }
+        .drawer-close {
+            background: #1a0d12;
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            border-radius: 6px;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+        }
+        .drawer-cap {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+        .drawer-btn {
+            width: 100%;
+            text-align: left;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #160c10;
+            border: 1px solid #351119;
+            color: var(--text-main);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .drawer-btn.active, .drawer-btn:hover {
+            border-color: var(--neon-red);
+            background: rgba(255, 30, 66, 0.14);
+        }
+        .badge-count {
+            background: var(--neon-red);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 999px;
+        }
+        .frame-card {
+            background: var(--panel-bg);
+            border: 1.5px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 12px;
+            box-shadow: inset 0 0 18px rgba(255, 30, 66, 0.06);
+        }
+        .frame-title {
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-main);
+            margin-bottom: 12px;
+        }
+        .field-label {
+            display: block;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin: 10px 0 6px 0;
+        }
+        .field-box, .area-box, .select-box {
+            width: 100%;
+            padding: 10px 12px;
+            background: #14090d;
+            border: 1px solid #45121c;
+            border-radius: 8px;
+            color: var(--text-main);
+            font-size: 13px;
+            outline: none;
+        }
+        .field-box:focus, .area-box:focus, .select-box:focus {
+            border-color: var(--neon-red);
+            box-shadow: 0 0 8px var(--neon-red-soft);
+        }
+        .area-box {
+            min-height: 76px;
+            resize: vertical;
+            font-family: inherit;
+        }
+        .key-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #090507;
+            border: 1px solid var(--neon-red);
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+        .key-val {
+            font-family: monospace;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            color: #fff;
+            user-select: all;
+        }
+        .copy-btn {
+            padding: 6px 10px;
+            border-radius: 6px;
+            background: #1c0c12;
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .stat-box {
+            background: #14090d;
+            border: 1px solid #351119;
+            border-radius: 8px;
+            padding: 10px;
+        }
+        .stat-num {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--neon-red);
+        }
+        .stat-cap {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+        .btn-red {
+            width: 100%;
+            padding: 11px 14px;
+            margin-top: 12px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #c71230, var(--neon-red));
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 0 12px var(--neon-red-soft);
+            display: block;
+            text-align: center;
+            text-decoration: none;
+        }
+        .btn-green {
+            width: 100%;
+            padding: 11px 14px;
+            margin-top: 8px;
+            border: 1px solid var(--green-border);
+            border-radius: 8px;
+            background: var(--green-btn);
+            color: var(--green-text);
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            cursor: pointer;
+            display: block;
+            text-align: center;
+            text-decoration: none;
+        }
+        .btn-mini {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid #45121c;
+            background: #1a0c12;
+            color: var(--text-main);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-mini:hover {
+            border-color: var(--neon-red);
+        }
+        .btn-mini-danger {
+            border-color: rgba(255, 30, 66, 0.5);
+            color: #ff6b81;
+        }
+        .or-divider {
+            text-align: center;
+            font-size: 10px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin: 12px 0 4px 0;
+        }
+        .mode-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .mode-btn {
+            padding: 10px 8px;
+            border-radius: 8px;
+            background: #140a0e;
+            border: 1px solid #351119;
+            color: var(--text-main);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            text-align: center;
+        }
+        .mode-btn.active {
+            border-color: var(--neon-red);
+            background: rgba(255, 30, 66, 0.14);
+        }
+        .two-cols {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .toast {
+            background: rgba(255, 30, 66, 0.15);
+            border: 1px solid var(--neon-red);
+            border-radius: 8px;
+            padding: 9px 12px;
+            font-size: 12px;
+            margin-bottom: 12px;
+            display: none;
+        }
+        .acc-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 14px;
+        }
+        .acc-card {
+            background: #0b0608;
+            border: 1px solid #351119;
+            border-radius: 9px;
+            padding: 10px 12px;
+        }
+        .acc-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .acc-phone {
+            font-family: monospace;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .status-badge {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .st-active {
+            background: var(--green-btn);
+            border: 1px solid var(--green-border);
+            color: var(--green-text);
+        }
+        .st-spam {
+            background: var(--amber-bg);
+            border: 1px solid var(--amber-border);
+            color: var(--amber-text);
+        }
+        .st-lost {
+            background: rgba(255, 30, 66, 0.18);
+            border: 1px solid var(--neon-red);
+            color: #ff6b81;
+        }
+        .st-pending {
+            background: #191318;
+            border: 1px solid #443440;
+            color: var(--text-muted);
+        }
+        .acc-reason {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+        .acc-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        .code-inline-form {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+            width: 100%;
+        }
+        .code-inline-form input {
+            flex: 1;
+            padding: 6px 9px;
+            font-size: 12px;
+        }
+        .notif-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .notif-item {
+            background: #0b0608;
+            border: 1px solid #351119;
+            border-radius: 8px;
+            padding: 9px 11px;
+        }
+        .notif-item.unread {
+            border-color: var(--neon-red);
+        }
+        .notif-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--neon-red);
+        }
+        .notif-time {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .notif-body {
+            font-size: 12px;
+            color: var(--text-main);
+            margin-top: 4px;
+            line-height: 1.35;
+        }
+        .empty-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 10px 0;
+        }
+        .camp-panel {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #351119;
+        }
+        .camp-summary {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+        .camp-box {
+            background: #0b0608;
+            border: 1px solid #2e1018;
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            max-height: 110px;
+            overflow-y: auto;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+        .export-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .export-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #0b0608;
+            border: 1px solid #351119;
+            border-radius: 8px;
+            padding: 9px 11px;
+        }
+        .export-meta {
+            min-width: 0;
+        }
+        .export-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .export-sub {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .export-dl {
+            padding: 6px 10px;
+            border-radius: 7px;
+            background: linear-gradient(135deg, #c71230, var(--neon-red));
+            color: #fff;
+            text-decoration: none;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+            flex: 0 0 auto;
+        }
+        .camp-box-title {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 4px;
+        }
+    </style>
 </head>
 <body>
-<div id="drawer-mask" class="drawer-mask" onclick="closeDrawer()"></div>
-<aside id="side-drawer" class="drawer">
-<div class="drawer-top">
-<span class="logo-title" style="font-size: 15px;">GHOSTCORE</span>
-<button type="button" class="drawer-close" onclick="closeDrawer()">✕</button>
-</div>
-<div class="drawer-cap">Личный кабинет</div>
-<button type="button" id="nav-profile" class="drawer-btn active" onclick="openSection('profile'); closeDrawer();">👤 Профиль и ключ</button>
-<button type="button" id="nav-notifications" class="drawer-btn" onclick="openSection('notifications'); closeDrawer();">
-<span>🔔 Уведомления</span>
-<span id="drawer-notif-badge" class="badge-count" style="display:none;">0</span>
-</button>
-<div class="drawer-cap">Функции</div>
-<button type="button" id="nav-spammer" class="drawer-btn" onclick="openSection('spammer'); closeDrawer();">🚀 Спамер</button>
-<button type="button" id="nav-inviter" class="drawer-btn" onclick="openSection('inviter'); closeDrawer();">👥 Инвайтер</button>
-<button type="button" id="nav-parser" class="drawer-btn" onclick="openSection('parser'); closeDrawer();">🔍 Парсер</button>
-<button type="button" id="nav-accounts" class="drawer-btn" onclick="openSection('accounts'); closeDrawer();">📱 Telegram аккаунты</button>
-<div class="drawer-cap">Навигация</div>
-<a href="/" class="drawer-btn">💬 Главная и чат</a>
-<a href="/logout-client" class="drawer-btn">🚪 Выйти</a>
-</aside>
-<div class="shell">
-<header class="nav-bar">
-<div class="nav-left">
-<button type="button" class="burger-btn" aria-label="Меню" onclick="openDrawer()">
-<span></span>
-<span></span>
-<span></span>
-</button>
-<div class="logo-title" id="section-header-title">КАБИНЕТ</div>
-</div>
-<a href="/logout-client" class="exit-link">Выйти</a>
-</header>
-<div id="status-toast" class="toast"></div>
-<section id="sec-profile" class="frame-card">
-<div class="frame-title">ВАШ КЛЮЧ ДОСТУПА</div>
-<div class="key-row">
-<span id="profile-key" class="key-val">...</span>
-<button type="button" class="copy-btn" onclick="copyProfileKey()">Копировать</button>
-</div>
-<div class="stats-row">
-<div class="stat-box">
-<div id="stat-accs" class="stat-num">0</div>
-<div class="stat-cap">TG-аккаунтов</div>
-</div>
-<div class="stat-box">
-<div id="stat-tasks" class="stat-num">0</div>
-<div class="stat-cap">Задач запущено</div>
-</div>
-</div>
-<form action="/cabinet/update-profile" method="POST" style="margin-top: 14px;">
-<div class="frame-title" style="margin-bottom: 6px;">НАСТРОЙКИ ПРОФИЛЯ</div>
-<label class="field-label">ИМЯ / НИКНЕЙМ:</label>
-<input type="text" id="inp-client-name" name="client_name" class="field-box" placeholder="Введите имя" maxlength="40">
-<label class="field-label">СТАТУС / ПОДПИСЬ:</label>
-<input type="text" id="inp-status-text" name="status_text" class="field-box" placeholder="Например: Работаю в сети..." maxlength="80">
-<button type="submit" class="btn-red">СОХРАНИТЬ ПРОФИЛЬ</button>
-</form>
-</section>
-<section id="sec-notifications" class="frame-card" style="display: none;">
-<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-<div class="frame-title" style="margin-bottom:0;">УВЕДОМЛЕНИЯ И СОБЫТИЯ</div>
-<button type="button" class="btn-mini" onclick="markAllRead()">Прочитано</button>
-</div>
-<div id="notifications-box" class="notif-list">
-<div class="empty-hint">Загрузка...</div>
-</div>
-</section>
-<section id="sec-accounts" class="frame-card" style="display: none;">
-<div class="frame-title">TELEGRAM АККАУНТЫ</div>
-<form action="/cabinet/add-account" method="POST">
-<input type="text" name="phone" class="field-box" placeholder="+380..." required>
-<button type="submit" class="btn-red">ЗАПРОСИТЬ SMS КОД</button>
-</form>
-<div class="or-divider">ИЛИ АВТОРИЗАЦИЯ</div>
-<a href="/cabinet/start-qr" class="btn-green">ВХОД ПО QR-КОДУ</a>
-<div class="frame-title" style="margin-top: 16px; margin-bottom: 6px;">ПРИВЯЗАННЫЕ АККАУНТЫ</div>
-<div id="accounts-list" class="acc-list">
-<div class="empty-hint">Загрузка аккаунтов...</div>
-</div>
-</section>
-<section id="sec-tool" class="frame-card" style="display: none;">
-<form id="tool-form" action="/cabinet/run-task" method="POST">
-<input type="hidden" id="task_type" name="task_type" value="spammer">
-<input type="hidden" id="target_type" name="target_type" value="chats">
-<input type="hidden" id="spam_mode" name="spam_mode" value="text">
-<input type="hidden" id="campaign_id" name="campaign_id" value="">
-<input type="hidden" id="resume_campaign" name="resume_campaign" value="0">
-<div id="block-spammer">
-<div class="frame-title">НАСТРОЙКИ СПАМЕРА</div>
-<label class="field-label">БАЗА ЦЕЛЕЙ (ЧАТЫ ИЛИ ЛЮДИ ЧЕРЕЗ СТРОКУ):</label>
-<textarea id="spam_targets_area" name="spam_targets" class="area-box" placeholder="https://t.me/chat_target"></textarea>
-<label class="field-label">ТИП ЦЕЛИ:</label>
-<div class="mode-grid">
-<button type="button" id="tt-chats" class="mode-btn active" onclick="setTargetType('chats')">💬 ЧАТЫ / КАНАЛЫ</button>
-<button type="button" id="tt-users" class="mode-btn" onclick="setTargetType('users')">👤 ЛЮДИ (ЛС/ТЕЛЕФОНЫ)</button>
-</div>
-<label class="field-label">РЕЖИМ ОТПРАВКИ:</label>
-<div class="mode-grid">
-<button type="button" id="sm-text" class="mode-btn active" onclick="setSpamMode('text')">📝 ТЕКСТ</button>
-<button type="button" id="sm-forward" class="mode-btn" onclick="setSpamMode('forward')">🔁 РЕПОСТ ПО ССЫЛКЕ</button>
-</div>
-<div id="spam-text-box">
-<label class="field-label">ТЕКСТ СООБЩЕНИЯ:</label>
-<textarea name="spam_texts[]" class="area-box" placeholder="Текст рассылки..."></textarea>
-</div>
-<div id="spam-forward-box" style="display: none;">
-<label class="field-label">ССЫЛКА НА ПОСТ ДЛЯ РЕПОСТА:</label>
-<input type="text" name="spam_links[]" class="field-box" placeholder="https://t.me/channel/123">
-</div>
-<label class="field-label">ПОРЯДОК РАССЫЛКИ:</label>
-<select name="spam_order" class="select-box">
-<option value="sequential">Поочередно</option>
-<option value="random">Случайно</option>
-</select>
-<div class="two-cols">
-<div>
-<label class="field-label">ЗАДЕРЖКА (СЕК):</label>
-<input type="number" name="spam_delay" class="field-box" value="5" min="0">
-</div>
-<div>
-<label class="field-label">ЛИМИТ НА АКК:</label>
-<input type="number" name="spam_limit" class="field-box" value="20" min="1">
-</div>
-</div>
-<div id="spam-campaign-panel" class="camp-panel" style="display:none;">
-<div class="frame-title" style="margin-bottom:6px;">СОСТОЯНИЕ РАССЫЛКИ</div>
-<div id="camp-summary" class="camp-summary"></div>
-<div class="camp-box">
-<div class="camp-box-title" style="color:#22c55e;">Отправлено (<span id="cnt-sent">0</span>)</div>
-<div id="list-sent">—</div>
-</div>
-<div class="camp-box">
-<div class="camp-box-title" style="color:#fbbf24;">Аккаунт / цель не существует (<span id="cnt-nonexistent">0</span>)</div>
-<div id="list-nonexistent">—</div>
-</div>
-<div class="camp-box">
-<div class="camp-box-title" style="color:#ff6b81;">Осталось в очереди (<span id="cnt-remaining">0</span>)</div>
-<div id="list-remaining">—</div>
-</div>
-<button type="button" id="btn-resume-spam" class="btn-green" onclick="resumeSpamCampaign()">ПРОДОЛЖИТЬ С ОСТАВШИХСЯ</button>
-</div>
-</div>
-<div id="block-inviter" style="display: none;">
-<div class="frame-title">НАСТРОЙКИ ИНВАЙТЕРА</div>
-<label class="field-label">ЦЕЛЕВОЙ ЧАТ ДЛЯ ИНВАЙТА:</label>
-<input type="text" name="inviter_target" class="field-box" placeholder="https://t.me/your_chat">
-<label class="field-label">ЧАТЫ-ДОНОРЫ (ЧЕРЕЗ СТРОКУ):</label>
-<textarea name="inviter_sources" class="area-box" placeholder="https://t.me/source_chat"></textarea>
-<label class="field-label">ПРЯМЫЙ СПИСОК ЮЗЕРНЕЙМОВ (ОПЦИОНАЛЬНО):</label>
-<textarea name="inviter_direct_users" class="area-box" placeholder="@username"></textarea>
-<div class="two-cols">
-<div>
-<label class="field-label">МИН. ЗАДЕРЖКА:</label>
-<input type="number" name="inviter_delay_min" class="field-box" value="10" min="1">
-</div>
-<div>
-<label class="field-label">МАКС. ЗАДЕРЖКА:</label>
-<input type="number" name="inviter_delay_max" class="field-box" value="20" min="1">
-</div>
-</div>
-<label class="field-label">ЛИМИТ НА АККАУНТ:</label>
-<input type="number" name="inviter_limit" class="field-box" value="10" min="1">
-</div>
-<div id="block-parser" style="display: none;">
-<div class="frame-title">НАСТРОЙКИ ПАРСЕРА</div>
-<label class="field-label">ЧАТЫ ДЛЯ ПАРСИНГА (ЧЕРЕЗ СТРОКУ):</label>
-<textarea name="parser_targets" class="area-box" placeholder="https://t.me/target_chat"></textarea>
-<label class="field-label">РЕЖИМ ПАРСИНГА:</label>
-<select name="parser_mode" class="select-box">
-<option value="active">Активные участники</option>
-<option value="all">Все участники</option>
-</select>
-<label class="field-label">ЛИМИТ ПОЛЬЗОВАТЕЛЕЙ:</label>
-<input type="number" name="parser_limit" class="field-box" value="500" min="1">
-</div>
-<div id="parser-exports-panel" class="camp-panel" style="display:none;">
-<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-<div class="frame-title" style="margin-bottom:0;">ВЫГРУЗКИ (.TXT)</div>
-<button type="button" class="btn-mini" onclick="loadParserExports()">Обновить</button>
-</div>
-<div id="parser-exports-list" class="export-list"></div>
-</div>
-<div id="tool-accounts-box" class="camp-box" style="margin-top: 10px;">
-<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-<span class="field-label" style="margin:0;">АККАУНТЫ ДЛЯ ЗАДАЧИ:</span>
-<button type="button" class="btn-mini" onclick="toggleAllToolAccounts()">ВСЕ / СНЯТЬ</button>
-</div>
-<div id="tool-accounts-list" style="display:flex; flex-direction:column; gap:6px; font-size:12px;">
-<span style="color:#9ca3af;">Загрузка аккаунтов...</span>
-</div>
-</div>
-<button type="submit" class="btn-red" style="margin-top: 14px;">ЗАПУСТИТЬ ЗАДАЧУ</button>
-</form>
-</section>
-</div>
-<script>
-const drawer = document.getElementById("side-drawer");
-const mask = document.getElementById("drawer-mask");
-const titles = {
-profile: "КАБИНЕТ",
-notifications: "УВЕДОМЛЕНИЯ",
-spammer: "СПАМЕР",
-inviter: "ИНВАЙТЕР",
-parser: "ПАРСЕР",
-accounts: "АККАУНТЫ"
-};
-function openDrawer() {
-drawer.classList.add("open");
-mask.classList.add("open");
-}
-function closeDrawer() {
-drawer.classList.remove("open");
-mask.classList.remove("open");
-}
-function openSection(section) {
-["profile", "notifications", "spammer", "inviter", "parser", "accounts"].forEach(id => {
-const navBtn = document.getElementById("nav-" + id);
-if (navBtn) navBtn.classList.toggle("active", id === section);
-});
-document.getElementById("section-header-title").textContent = titles[section] || "КАБИНЕТ";
-document.getElementById("sec-profile").style.display = (section === "profile") ? "block" : "none";
-document.getElementById("sec-notifications").style.display = (section === "notifications") ? "block" : "none";
-document.getElementById("sec-accounts").style.display = (section === "accounts") ? "block" : "none";
-document.getElementById("sec-tool").style.display = (["spammer", "inviter", "parser"].includes(section)) ? "block" : "none";
-if (["spammer", "inviter", "parser"].includes(section)) {
-document.getElementById("task_type").value = section;
-["spammer", "inviter", "parser"].forEach(tool => {
-document.getElementById("block-" + tool).style.display = (tool === section) ? "block" : "none";
-});
-if (section === "spammer" || section === "inviter" || section === "parser") { loadToolAccounts(); }
-if (section === "parser") loadParserExports();
-if (section === "spammer") loadSpamCampaign();
-}
-if (section === "accounts") loadAccounts();
-if (section === "notifications") loadNotifications();
-}
-let cachedToolAccounts = [];
-function renderToolAccountsPicker() {
-const box = document.getElementById("tool-accounts-list");
-if (!box) return;
-const activeOnly = cachedToolAccounts.filter(a => a.status === "Активен");
-if (!activeOnly.length) {
-box.innerHTML = <span style="color:#ff6b81;">Нет аккаунтов со статусом «Активен». Проверьте их в разделе «Аккаунты».</span>;
-return;
-}
-box.innerHTML = activeOnly.map(a => {
-const label = ${escapeHtml(a.phone || ("#" + a.id))}${a.proxy_display ? " [" + escapeHtml(a.proxy_display) + "]" : ""};
-return <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 6px; background:#0b080c; border:1px solid #231119; border-radius:6px;"> <input type="checkbox" class="tool-acc-chk" name="account_ids[]" value="${a.id}" checked> <span>${label}</span> </label>;
-}).join("");
-}
-function toggleAllToolAccounts() {
-const boxes = Array.from(document.querySelectorAll(".tool-acc-chk"));
-if (!boxes.length) return;
-const allChecked = boxes.every(b => b.checked);
-boxes.forEach(b => { b.checked = !allChecked; });
-}
-async function loadToolAccounts() {
-try {
-const res = await fetch("/api/accounts");
-if (!res.ok) return;
-const data = await res.json();
-cachedToolAccounts = Array.isArray(data.accounts) ? data.accounts : [];
-renderToolAccountsPicker();
-} catch (e) {}
-}
-function setTargetType(val) {
-document.getElementById("target_type").value = val;
-document.getElementById("tt-chats").classList.toggle("active", val === "chats");
-document.getElementById("tt-users").classList.toggle("active", val === "users");
-}
-function setSpamMode(val) {
-document.getElementById("spam_mode").value = val;
-document.getElementById("sm-text").classList.toggle("active", val === "text");
-document.getElementById("sm-forward").classList.toggle("active", val === "forward");
-document.getElementById("spam-text-box").style.display = (val === "text") ? "block" : "none";
-document.getElementById("spam-forward-box").style.display = (val === "forward") ? "block" : "none";
-}
-function copyProfileKey() {
-const keyText = document.getElementById("profile-key").textContent.trim();
-if (navigator.clipboard && keyText && keyText !== "...") {
-navigator.clipboard.writeText(keyText).catch(() => {});
-}
-}
-function badgeClass(status) {
-if (status === "Активен") return "status-badge st-active";
-if (status === "Спам") return "status-badge st-spam";
-if (status === "Слетела сессия") return "status-badge st-lost";
-return "status-badge st-pending";
-}
-function escapeHtml(str) {
-return String(str || "")
-.replace(/&/g, "&")
-.replace(/</g, "<")
-.replace(/>/g, ">")
-.replace(/"/g, """);
-}
-function resumeSpamCampaign() {
-const campId = document.getElementById("campaign_id").value;
-if (!campId) return;
-document.getElementById("resume_campaign").value = "1";
-document.getElementById("tool-form").submit();
-}
-async function loadSpamCampaign() {
-const panel = document.getElementById("spam-campaign-panel");
-if (!panel) return;
-try {
-const res = await fetch("/api/spam-campaign");
-if (!res.ok) return;
-const data = await res.json();
-const c = data.campaign;
-if (!c) {
-panel.style.display = "none";
-return;
-}
-panel.style.display = "block";
-document.getElementById("campaign_id").value = String(c.id || "");
-document.getElementById("camp-summary").textContent = Кампания #${c.id} • Статус: ${c.status};
-const sent = Array.isArray(c.sent_targets) ? c.sent_targets : [];
-const nonex = Array.isArray(c.nonexistent_targets) ? c.nonexistent_targets : [];
-const rem = Array.isArray(c.remaining_targets) ? c.remaining_targets : [];
-document.getElementById("cnt-sent").textContent = String(sent.length);
-document.getElementById("cnt-nonexistent").textContent = String(nonex.length);
-document.getElementById("cnt-remaining").textContent = String(rem.length);
-document.getElementById("list-sent").innerHTML = sent.length ? sent.map(x => <div>• ${escapeHtml(x)}</div>).join("") : "—";
-document.getElementById("list-nonexistent").innerHTML = nonex.length ? nonex.map(x => <div>• ${escapeHtml(x)}</div>).join("") : "—";
-document.getElementById("list-remaining").innerHTML = rem.length ? rem.map(x => <div>• ${escapeHtml(x)}</div>).join("") : "—";
-document.getElementById("btn-resume-spam").style.display = rem.length > 0 ? "block" : "none";
-} catch (e) {
-console.error(e);
-}
-}
-async function loadAccounts() {
-const box = document.getElementById("accounts-list");
-if (!box) return;
-try {
-const res = await fetch("/api/accounts");
-if (!res.ok) return;
-const data = await res.json();
-const list = Array.isArray(data.accounts) ? data.accounts : [];
-if (!list.length) {
-box.innerHTML = '<div class="empty-hint">Аккаунты пока не добавлены</div>';
-return;
-}
-box.innerHTML = list.map(acc => {
-const st = acc.status || "Ожидает код";
-const reason = acc.status_reason ? <div class="acc-reason">${escapeHtml(acc.status_reason)}</div> : "";
-const proxyInfo = acc.proxy_display
-? <div class="acc-reason" style="color:#86efac;">Прокси: ${escapeHtml(acc.proxy_display)}</div>
-: <div class="acc-reason">Прокси: не задан (напрямую)</div>;
-const codeForm = st === "Ожидает код"
-? <form action="/cabinet/verify-code" method="POST" class="code-inline-form"> <input type="hidden" name="acc_id" value="${acc.id}"> <input type="text" name="code" class="field-box" placeholder="Код из TG" required> <button type="submit" class="btn-mini">Подтвердить</button> </form>
-: "";
-const proxyForm = <form action="/cabinet/set-account-proxy" method="POST" class="code-inline-form"> <input type="hidden" name="acc_id" value="${acc.id}"> <input type="text" name="proxy_url" class="field-box" value="${escapeHtml(acc.proxy_raw || "")}" placeholder="socks5://user:pass@ip:port или ip:port:user:pass"> <button type="submit" class="btn-mini">Прокси</button> </form> ${acc.proxy_raw ?
-<form action="/cabinet/set-account-proxy" method="POST" style="margin-top:6px;">
-<input type="hidden" name="acc_id" value="${acc.id}">
-<input type="hidden" name="proxy_url" value="">
-<button type="submit" class="btn-mini">Снять прокси</button>
-</form> : ""};
-const canOpenTg = (st !== "Ожидает код" && st !== "Слетела сессия");
-const safePhone = escapeHtml(acc.phone).replace(/'/g, "'");
-const openBtn = canOpenTg
-? <button type="button" class="btn-mini" style="border-color:rgba(56,189,248,0.55);color:#7dd3fc;" onclick="openTgViewer(${acc.id}, '${safePhone}')">💬 Открыть ТГ</button>
-: "";
-const phoneHtml = canOpenTg
-? <span class="acc-phone" style="cursor:pointer;text-decoration:underline dotted #ff1e42;" onclick="openTgViewer(${acc.id}, '${safePhone}')">${escapeHtml(acc.phone)}</span>
-: <span class="acc-phone">${escapeHtml(acc.phone)}</span>;
-return <div class="acc-card"> <div class="acc-top"> ${phoneHtml} <span class="${badgeClass(st)}">${escapeHtml(st)}</span> </div> ${reason} ${proxyInfo} ${codeForm} ${proxyForm} <div class="acc-actions"> ${openBtn} <form action="/cabinet/check-account" method="POST" style="margin:0;"> <input type="hidden" name="acc_id" value="${acc.id}"> <button type="submit" class="btn-mini">Проверить</button> </form> <form action="/cabinet/delete-account" method="POST" style="margin:0;"> <input type="hidden" name="acc_id" value="${acc.id}"> <button type="submit" class="btn-mini btn-mini-danger">Удалить</button> </form> </div> </div>;
-}).join("");
-} catch (e) {
-console.error(e);
-}
-}
-async function loadNotifications() {
-const box = document.getElementById("notifications-box");
-if (!box) return;
-try {
-const res = await fetch("/api/notifications");
-if (!res.ok) return;
-const data = await res.json();
-const items = Array.isArray(data.notifications) ? data.notifications : [];
-if (!items.length) {
-box.innerHTML = '<div class="empty-hint">Уведомлений пока нет</div>';
-return;
-}
-box.innerHTML = items.map(n => <div class="notif-item ${n.is_read ? "" : "unread"}"> <div class="notif-head"> <span>${escapeHtml(n.title)}</span> <span class="notif-time">${escapeHtml(n.created_at || "")}</span> </div> <div class="notif-body">${escapeHtml(n.message)}</div> </div>).join("");
-} catch (e) {
-console.error(e);
-}
-}
-async function markAllRead() {
-try {
-await fetch("/api/notifications/read", { method: "POST" });
-const badge = document.getElementById("drawer-notif-badge");
-if (badge) {
-badge.style.display = "none";
-badge.textContent = "0";
-}
-loadNotifications();
-} catch (e) {
-console.error(e);
-}
-}
-async function loadProfile() {
-try {
-const res = await fetch("/api/profile");
-if (!res.ok) return;
-const data = await res.json();
-if (!data.authenticated || !data.profile) return;
-const p = data.profile;
-document.getElementById("profile-key").textContent = p.key_code || "";
-document.getElementById("inp-client-name").value = p.client_name || "";
-document.getElementById("inp-status-text").value = p.status_text || "";
-document.getElementById("stat-accs").textContent = String(p.tg_accounts_count ?? 0);
-document.getElementById("stat-tasks").textContent = String(p.tasks_count ?? 0);
-const unread = Number(p.unread_notifications_count || 0);
-const badge = document.getElementById("drawer-notif-badge");
-if (badge) {
-if (unread > 0) {
-badge.textContent = String(unread);
-badge.style.display = "inline-block";
-} else {
-badge.style.display = "none";
-}
-}
-} catch (e) {
-console.error(e);
-}
-}
-const params = new URLSearchParams(window.location.search);
-const msg = params.get("message");
-if (msg) {
-const toast = document.getElementById("status-toast");
-toast.textContent = msg;
-toast.style.display = "block";
-window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
-setTimeout(() => {
-toast.style.display = "none";
-}, 5000);
-}
-function formatExportTime(ts) {
-const n = Number(ts || 0);
-if (!n) return "";
-try {
-return new Date(n * 1000).toLocaleString("ru-RU", {
-day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
-});
-} catch (e) {
-return "";
-}
-}
-async function loadParserExports() {
-const panel = document.getElementById("parser-exports-panel");
-const box = document.getElementById("parser-exports-list");
-if (!panel || !box) return;
-try {
-const res = await fetch("/api/parser-exports");
-if (!res.ok) return;
-const data = await res.json();
-const items = Array.isArray(data.exports) ? data.exports : [];
-if (!items.length) {
-panel.style.display = "none";
-return;
-}
-panel.style.display = "block";
-box.innerHTML = items.map(it => {
-const url = escapeHtml(it.download_url || ("/cabinet/exports/" + encodeURIComponent(it.task_id || "")));
-const cnt = Number(it.row_count || 0);
-const when = formatExportTime(it.created_at);
-return <div class="export-item"> <div class="export-meta"> <div class="export-title">База #${escapeHtml(it.task_id || "")}</div> <div class="export-sub">Пользователей: ${cnt}${when ? " • " + escapeHtml(when) : ""}</div> </div> <a class="export-dl" href="${url}" download>Скачать .txt</a> </div>;
-}).join("");
-} catch (e) {
-console.error(e);
-}
-}
-if (window.location.hash === "#inviter") openSection("inviter");
-else if (window.location.hash === "#parser") openSection("parser");
-else if (window.location.hash === "#spammer") openSection("spammer");
-else if (window.location.hash === "#accounts") openSection("accounts");
-else if (window.location.hash === "#notifications") openSection("notifications");
-else openSection("profile");
-loadProfile();
-</script>
-<style>
-.tgv-mask {
-position: fixed;
-inset: 0;
-background: rgba(2, 2, 5, 0.86);
-backdrop-filter: blur(6px);
-z-index: 200;
-display: none;
-align-items: flex-end;
-justify-content: center;
-}
-.tgv-mask.open { display: flex; }
-@media (min-width: 520px) {
-.tgv-mask.open { align-items: center; padding: 16px; }
-}
-.tgv-sheet {
-width: 100%;
-max-width: 440px;
-height: 92vh;
-max-height: 780px;
-background: #09070b;
-border: 1.5px solid #4a121d;
-border-bottom: none;
-border-radius: 18px 18px 0 0;
-box-shadow: 0 -8px 36px rgba(255, 30, 66, 0.25);
-display: flex;
-flex-direction: column;
-overflow: hidden;
-position: relative;
-animation: tgvSlideUp 0.22s ease-out;
-}
-@media (min-width: 520px) {
-.tgv-sheet {
-border-bottom: 1.5px solid #4a121d;
-border-radius: 16px;
-}
-}
-@keyframes tgvSlideUp {
-from { transform: translateY(28px); opacity: 0.4; }
-to { transform: translateY(0); opacity: 1; }
-}
-.tgv-head {
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 8px;
-padding: 12px 14px;
-background: linear-gradient(180deg, #160a0f 0%, #0e080c 100%);
-border-bottom: 1px solid #351119;
-flex: 0 0 auto;
-}
-.tgv-head-left {
-display: flex;
-align-items: center;
-gap: 10px;
-min-width: 0;
-flex: 1;
-}
-.tgv-icon-btn {
-width: 34px;
-height: 34px;
-border-radius: 10px;
-background: #1a0c12;
-border: 1px solid #4a121d;
-color: #f5f5f7;
-font-size: 15px;
-font-weight: 700;
-display: inline-flex;
-align-items: center;
-justify-content: center;
-cursor: pointer;
-flex: 0 0 auto;
-}
-.tgv-icon-btn:active { transform: scale(0.95); }
-.tgv-title-wrap {
-min-width: 0;
-flex: 1;
-}
-.tgv-title {
-font-size: 14px;
-font-weight: 800;
-color: #fff;
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
-}
-.tgv-sub {
-font-size: 11px;
-color: #9e969b;
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
-margin-top: 1px;
-}
-.tgv-screens {
-position: relative;
-flex: 1;
-overflow: hidden;
-display: flex;
-}
-.tgv-view {
-position: absolute;
-inset: 0;
-display: flex;
-flex-direction: column;
-background: #09070b;
-transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.tgv-view-dialogs { transform: translateX(0); }
-.tgv-view-chat { transform: translateX(100%); }
-.tgv-sheet.in-chat .tgv-view-dialogs { transform: translateX(-28%); }
-.tgv-sheet.in-chat .tgv-view-chat { transform: translateX(0); }
-.tgv-search-wrap {
-padding: 10px 12px 6px 12px;
-background: #0c080c;
-flex: 0 0 auto;
-}
-.tgv-search {
-width: 100%;
-padding: 9px 12px;
-border-radius: 10px;
-background: #150c11;
-border: 1px solid #351119;
-color: #f5f5f7;
-font-size: 13px;
-outline: none;
-}
-.tgv-search:focus { border-color: #ff1e42; }
-.tgv-tabs {
-display: flex;
-gap: 6px;
-padding: 6px 12px 10px 12px;
-border-bottom: 1px solid #260e15;
-background: #0c080c;
-flex: 0 0 auto;
-}
-.tgv-tab {
-flex: 1;
-padding: 6px 8px;
-border-radius: 8px;
-border: 1px solid #2e1018;
-background: #13090e;
-color: #9e969b;
-font-size: 11px;
-font-weight: 700;
-cursor: pointer;
-text-align: center;
-}
-.tgv-tab.active {
-background: rgba(255, 30, 66, 0.18);
-border-color: #ff1e42;
-color: #fff;
-}
-.tgv-list {
-flex: 1;
-overflow-y: auto;
-padding: 6px 8px 18px 8px;
-}
-.tgv-dialog {
-display: flex;
-align-items: center;
-gap: 11px;
-padding: 10px;
-border-radius: 12px;
-cursor: pointer;
-transition: background 0.15s ease;
-border: 1px solid transparent;
-}
-.tgv-dialog:hover, .tgv-dialog:active {
-background: #150b10;
-border-color: #2f1119;
-}
-.tgv-ava {
-width: 44px;
-height: 44px;
-border-radius: 50%;
-display: flex;
-align-items: center;
-justify-content: center;
-font-size: 15px;
-font-weight: 800;
-color: #fff;
-flex: 0 0 auto;
-letter-spacing: 0.5px;
-box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.25);
-}
-.tgv-d-mid {
-flex: 1;
-min-width: 0;
-}
-.tgv-d-top {
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 6px;
-}
-.tgv-d-name {
-font-size: 13.5px;
-font-weight: 700;
-color: #f5f5f7;
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
-}
-.tgv-d-time {
-font-size: 10.5px;
-color: #8c8288;
-flex: 0 0 auto;
-}
-.tgv-d-bot {
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 6px;
-margin-top: 3px;
-}
-.tgv-d-prev {
-font-size: 12px;
-color: #9e969b;
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
-}
-.tgv-unread {
-background: #ff1e42;
-color: #fff;
-font-size: 10px;
-font-weight: 800;
-min-width: 20px;
-height: 20px;
-padding: 0 6px;
-border-radius: 999px;
-display: inline-flex;
-align-items: center;
-justify-content: center;
-flex: 0 0 auto;
-box-shadow: 0 0 8px rgba(255, 30, 66, 0.45);
-}
-.tgv-msgs {
-flex: 1;
-overflow-y: auto;
-padding: 12px 12px 16px 12px;
-display: flex;
-flex-direction: column;
-gap: 7px;
-background: radial-gradient(circle at top, #13080d 0%, #08060a 75%);
-}
-.tgv-date-pill {
-align-self: center;
-background: rgba(25, 13, 18, 0.9);
-border: 1px solid #351119;
-color: #b4a9af;
-font-size: 10.5px;
-font-weight: 700;
-padding: 3px 10px;
-border-radius: 999px;
-margin: 6px 0;
-}
-.tgv-bubble {
-max-width: 82%;
-padding: 8px 11px;
-border-radius: 15px;
-font-size: 13px;
-line-height: 1.38;
-word-break: break-word;
-position: relative;
-}
-.tgv-bubble.in {
-align-self: flex-start;
-background: #160d12;
-border: 1px solid #2e1119;
-color: #f3f4f6;
-border-bottom-left-radius: 4px;
-}
-.tgv-bubble.out {
-align-self: flex-end;
-background: linear-gradient(135deg, rgba(199, 18, 48, 0.34), rgba(255, 30, 66, 0.22));
-border: 1px solid rgba(255, 30, 66, 0.55);
-color: #fff;
-border-bottom-right-radius: 4px;
-}
-.tgv-sender {
-font-size: 11px;
-font-weight: 700;
-color: #ff6b81;
-margin-bottom: 2px;
-}
-.tgv-media-tag {
-display: inline-block;
-font-size: 11px;
-font-weight: 700;
-color: #7dd3fc;
-background: rgba(56, 189, 248, 0.12);
-border: 1px solid rgba(56, 189, 248, 0.35);
-padding: 2px 7px;
-border-radius: 6px;
-margin-bottom: 3px;
-}
-.tgv-meta {
-font-size: 10px;
-color: #9e969b;
-text-align: right;
-margin-top: 3px;
-}
-.tgv-bubble.out .tgv-meta { color: #ffc2cd; }
-.tgv-foot {
-padding: 9px 12px;
-background: #0e080c;
-border-top: 1px solid #2b1018;
-text-align: center;
-font-size: 11px;
-color: #9e969b;
-flex: 0 0 auto;
-}
-.tgv-reply-btn {
-background: transparent;
-border: none;
-color: #b4a9af;
-font-size: 11px;
-cursor: pointer;
-padding: 0 4px;
-line-height: 1;
-}
-.tgv-reply-btn:hover { color: #ff1e42; }
-.tgv-quoted {
-border-left: 2.5px solid #ff1e42;
-background: rgba(255, 30, 66, 0.12);
-border-radius: 6px;
-padding: 4px 7px;
-margin-bottom: 5px;
-font-size: 11px;
-color: #e5d4d8;
-}
-.tgv-quoted-author {
-font-weight: 700;
-color: #ff6b81;
-font-size: 10.5px;
-}
-.tgv-reply-bar {
-display: none;
-align-items: center;
-justify-content: space-between;
-gap: 8px;
-padding: 7px 12px;
-background: #14090e;
-border-top: 1px solid #4a121d;
-border-left: 3px solid #ff1e42;
-flex: 0 0 auto;
-}
-.tgv-reply-bar.open { display: flex; }
-.tgv-reply-info {
-min-width: 0;
-flex: 1;
-font-size: 11.5px;
-}
-.tgv-reply-who {
-font-weight: 700;
-color: #ff6b81;
-font-size: 10.5px;
-}
-.tgv-reply-txt {
-color: #d4c7ce;
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
-}
-.tgv-reply-cancel {
-background: #1e0d14;
-border: 1px solid #4a121d;
-color: #f5f5f7;
-border-radius: 6px;
-width: 24px;
-height: 24px;
-cursor: pointer;
-flex: 0 0 auto;
-}
-.tgv-send-form {
-display: flex;
-align-items: center;
-gap: 8px;
-padding: 8px 10px;
-background: #0e080c;
-border-top: 1px solid #2b1018;
-flex: 0 0 auto;
-}
-.tgv-send-inp {
-flex: 1;
-min-width: 0;
-padding: 9px 12px;
-border-radius: 10px;
-background: #150c11;
-border: 1px solid #351119;
-color: #f5f5f7;
-font-size: 13px;
-outline: none;
-}
-.tgv-send-inp:focus { border-color: #ff1e42; }
-.tgv-send-btn {
-width: 38px;
-height: 38px;
-border-radius: 10px;
-border: none;
-background: linear-gradient(135deg, #c71230, #ff1e42);
-color: #fff;
-font-size: 15px;
-font-weight: 800;
-cursor: pointer;
-flex: 0 0 auto;
-}
-.tgv-send-btn:disabled {
-opacity: 0.5;
-cursor: not-allowed;
-}
-.tgv-skel {
-height: 58px;
-border-radius: 12px;
-margin-bottom: 8px;
-background: linear-gradient(90deg, #12090e 25%, #1f1018 50%, #12090e 75%);
-background-size: 200% 100%;
-animation: tgvShimmer 1.2s infinite;
-}
-@keyframes tgvShimmer {
-0% { background-position: 200% 0; }
-100% { background-position: -200% 0; }
-}
-.tgv-empty {
-text-align: center;
-color: #9e969b;
-font-size: 12px;
-padding: 28px 14px;
-}
-</style>
-<div id="tgv-mask" class="tgv-mask" onclick="if(event.target===this) closeTgViewer()">
-<div id="tgv-sheet" class="tgv-sheet">
-<div class="tgv-head">
-<div class="tgv-head-left">
-<button type="button" id="tgv-back-btn" class="tgv-icon-btn" style="display:none;" onclick="tgvBackToDialogs()">‹</button>
-<div class="tgv-title-wrap">
-<div id="tgv-head-title" class="tgv-title">Telegram</div>
-<div id="tgv-head-sub" class="tgv-sub">Загрузка...</div>
-</div>
-</div>
-<div style="display:flex; gap:6px;">
-<button type="button" class="tgv-icon-btn" title="Обновить" onclick="tgvRefreshCurrent()">↻</button>
-<button type="button" class="tgv-icon-btn" title="Закрыть" onclick="closeTgViewer()">✕</button>
-</div>
-</div>
-<div class="tgv-screens">
-<div class="tgv-view tgv-view-dialogs">
-<div class="tgv-search-wrap">
-<input type="text" id="tgv-search-inp" class="tgv-search" placeholder="Поиск по чатам и контактам..." oninput="tgvRenderDialogs()">
-</div>
-<div class="tgv-tabs">
-<button type="button" class="tgv-tab active" data-filter="all" onclick="tgvSetFilter('all')">Все</button>
-<button type="button" class="tgv-tab" data-filter="private" onclick="tgvSetFilter('private')">Личные</button>
-<button type="button" class="tgv-tab" data-filter="group" onclick="tgvSetFilter('group')">Группы / Каналы</button>
-</div>
-<div id="tgv-dialogs-list" class="tgv-list"></div>
-</div>
-<div class="tgv-view tgv-view-chat">
-<div id="tgv-msgs-list" class="tgv-msgs"></div>
-<div id="tgv-reply-bar" class="tgv-reply-bar">
-<div class="tgv-reply-info">
-<div id="tgv-reply-who" class="tgv-reply-who">Ответ</div>
-<div id="tgv-reply-txt" class="tgv-reply-txt"></div>
-</div>
-<button type="button" class="tgv-reply-cancel" title="Отменить ответ" onclick="tgvClearReply()">✕</button>
-</div>
-<form id="tgv-send-form" class="tgv-send-form" onsubmit="tgvSendMessage(event)">
-<input type="text" id="tgv-send-inp" class="tgv-send-inp" placeholder="Написать сообщение..." autocomplete="off">
-<button type="submit" id="tgv-send-btn" class="tgv-send-btn">➤</button>
-</form>
-<div id="tgv-foot-status" class="tgv-foot">Активный режим чата</div>
-</div>
-</div>
-</div>
-</div>
-<script>
-const TGV_API_PREFIX = "/api/tg-viewer";
-let tgvState = {
-accId: null,
-phone: "",
-dialogs: [],
-filter: "all",
-activePeerId: null,
-activePeerTitle: "",
-replyTo: null,
-lastMessages: []
-};
-const TGV_COLORS = [
-"linear-gradient(135deg, #e11d48, #9f1239)",
-"linear-gradient(135deg, #7c3aed, #4c1d95)",
-"linear-gradient(135deg, #0284c7, #075985)",
-"linear-gradient(135deg, #059669, #065f46)",
-"linear-gradient(135deg, #d97706, #92400e)",
-"linear-gradient(135deg, #db2777, #831843)"
-];
-function tgvAvatarColor(id) {
-const n = Math.abs(Number(id) || 0);
-return TGV_COLORS[n % TGV_COLORS.length];
-}
-function tgvInitials(title) {
-const parts = String(title || "?").trim().split(/\s+/);
-if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-return String(title || "?").slice(0, 2).toUpperCase();
-}
-function tgvEsc(str) {
-return String(str || "")
-.replace(/&/g, "&")
-.replace(/</g, "<")
-.replace(/>/g, ">")
-.replace(/"/g, """);
-}
-function openTgViewer(accId, phoneLabel) {
-if (!accId) return;
-tgvState.accId = accId;
-tgvState.phone = phoneLabel || ("Аккаунт #" + accId);
-tgvState.dialogs = [];
-tgvState.activePeerId = null;
-document.getElementById("tgv-search-inp").value = "";
-document.getElementById("tgv-sheet").classList.remove("in-chat");
-document.getElementById("tgv-back-btn").style.display = "none";
-document.getElementById("tgv-head-title").textContent = tgvState.phone;
-document.getElementById("tgv-head-sub").textContent = "Подключение к сессии...";
-document.getElementById("tgv-mask").classList.add("open");
-tgvLoadDialogs(false);
-}
-function closeTgViewer() {
-document.getElementById("tgv-mask").classList.remove("open");
-}
-function tgvBackToDialogs() {
-tgvState.activePeerId = null;
-document.getElementById("tgv-sheet").classList.remove("in-chat");
-document.getElementById("tgv-back-btn").style.display = "none";
-document.getElementById("tgv-head-title").textContent = tgvState.phone;
-document.getElementById("tgv-head-sub").textContent = Диалогов: ${tgvState.dialogs.length};
-}
-function tgvSetFilter(f) {
-tgvState.filter = f;
-document.querySelectorAll(".tgv-tab").forEach(btn => {
-btn.classList.toggle("active", btn.dataset.filter === f);
-});
-tgvRenderDialogs();
-}
-function tgvRefreshCurrent() {
-if (tgvState.activePeerId !== null) {
-tgvOpenChat(tgvState.activePeerId, tgvState.activePeerTitle, true);
-} else {
-tgvLoadDialogs(true);
-}
-}
-async function tgvLoadDialogs(forceRefresh) {
-const box = document.getElementById("tgv-dialogs-list");
-box.innerHTML = '<div class="tgv-skel"></div>'.repeat(6);
-try {
-const q = forceRefresh ? "?refresh=1" : "";
-const res = await fetch(${TGV_API_PREFIX}/${tgvState.accId}/dialogs${q});
-const data = await res.json();
-if (!res.ok || data.error) {
-box.innerHTML = <div class="tgv-empty">⚠️ ${tgvEsc(data.error || "Не удалось загрузить диалоги")}</div>;
-document.getElementById("tgv-head-sub").textContent = "Ошибка доступа";
-return;
-}
-tgvState.dialogs = Array.isArray(data.dialogs) ? data.dialogs : [];
-if (data.account_title) {
-tgvState.phone = data.account_title;
-if (tgvState.activePeerId === null) {
-document.getElementById("tgv-head-title").textContent = tgvState.phone;
-}
-}
-document.getElementById("tgv-head-sub").textContent = Диалогов загружено: ${tgvState.dialogs.length};
-tgvRenderDialogs();
-} catch (e) {
-box.innerHTML = <div class="tgv-empty">⚠️ Ошибка сети при загрузке чатов</div>;
-}
-}
-function tgvRenderDialogs() {
-const box = document.getElementById("tgv-dialogs-list");
-const q = (document.getElementById("tgv-search-inp").value || "").trim().toLowerCase();
-const filtered = tgvState.dialogs.filter(d => {
-if (tgvState.filter === "private" && d.chat_type !== "private") return false;
-if (tgvState.filter === "group" && d.chat_type === "private") return false;
-if (q) {
-const hay = ((d.title || "") + " " + (d.username || "") + " " + (d.last_message || "")).toLowerCase();
-if (!hay.includes(q)) return false;
-}
-return true;
-});
-if (!filtered.length) {
-box.innerHTML = '<div class="tgv-empty">Чаты не найдены</div>';
-return;
-}
-box.innerHTML = filtered.map(d => {
-const unreadHtml = d.unread_count > 0 ? <span class="tgv-unread">${d.unread_count}</span> : "";
-const prefix = d.chat_type === "channel" ? "📢 " : (d.chat_type === "group" ? "👥 " : "");
-const safeTitle = tgvEsc(d.title).replace(/'/g, "'");
-return <div class="tgv-dialog" onclick="tgvOpenChat(${d.peer_id}, '${safeTitle}', false)"> <div class="tgv-ava" style="background:${tgvAvatarColor(d.peer_id)}">${tgvEsc(tgvInitials(d.title))}</div> <div class="tgv-d-mid"> <div class="tgv-d-top"> <div class="tgv-d-name">${prefix}${tgvEsc(d.title)}</div> <div class="tgv-d-time">${tgvEsc(d.time_str || "")}</div> </div> <div class="tgv-d-bot"> <div class="tgv-d-prev">${tgvEsc(d.last_message || "Нет сообщений")}</div> ${unreadHtml} </div> </div> </div>;
-}).join("");
-}
-async function tgvOpenChat(peerId, peerTitle, forceRefresh) {
-tgvState.activePeerId = peerId;
-tgvState.activePeerTitle = peerTitle || "Чат";
-tgvClearReply();
-document.getElementById("tgv-sheet").classList.add("in-chat");
-document.getElementById("tgv-back-btn").style.display = "inline-flex";
-document.getElementById("tgv-head-title").textContent = tgvState.activePeerTitle;
-document.getElementById("tgv-head-sub").textContent = "Загрузка сообщений...";
-const box = document.getElementById("tgv-msgs-list");
-box.innerHTML = '<div class="tgv-skel"></div>'.repeat(5);
-try {
-const q = forceRefresh ? "?refresh=1" : "";
-const res = await fetch(${TGV_API_PREFIX}/${tgvState.accId}/messages/${peerId}${q});
-const data = await res.json();
-if (!res.ok || data.error) {
-box.innerHTML = <div class="tgv-empty">⚠️ ${tgvEsc(data.error || "Ошибка загрузки сообщений")}</div>;
-document.getElementById("tgv-head-sub").textContent = "Ошибка";
-return;
-}
-document.getElementById("tgv-head-sub").textContent = data.subtitle || "История переписки";
-const msgs = Array.isArray(data.messages) ? data.messages : [];
-tgvState.lastMessages = msgs;
-if (!msgs.length) {
-box.innerHTML = '<div class="tgv-empty">В этом чате пока нет сообщений</div>';
-return;
-}
-let lastDate = "";
-const htmlParts = [];
-msgs.forEach(m => {
-if (m.date_label && m.date_label !== lastDate) {
-lastDate = m.date_label;
-htmlParts.push(<div class="tgv-date-pill">${tgvEsc(lastDate)}</div>);
-}
-const side = m.out ? "out" : "in";
-const senderHtml = (!m.out && m.sender_name) ? <div class="tgv-sender">${tgvEsc(m.sender_name)}</div> : "";
-const quoteHtml = (m.reply_text || m.reply_author)
-? <div class="tgv-quoted"><div class="tgv-quoted-author">${tgvEsc(m.reply_author || "Сообщение")}</div><div>${tgvEsc(m.reply_text || "")}</div></div>
-: "";
-const mediaHtml = m.media_label ? <div class="tgv-media-tag">${tgvEsc(m.media_label)}</div> : "";
-const textHtml = m.text ? <div>${tgvEsc(m.text).replace(/\n/g, "<br>")}</div> : "";
-const replyBtnHtml = m.id
-? <button type="button" class="tgv-reply-btn" title="Ответить" onclick="tgvSetReply(${m.id})">↩</button>
-: "";
-htmlParts.push(<div class="tgv-bubble ${side}"> ${senderHtml} ${quoteHtml} ${mediaHtml} ${textHtml} <div class="tgv-meta">${replyBtnHtml}${tgvEsc(m.time_str || "")}</div> </div>);
-});
-box.innerHTML = htmlParts.join("");
-box.scrollTop = box.scrollHeight;
-const foot = document.getElementById("tgv-foot-status");
-if (foot) foot.textContent = "Активный режим чата";
-} catch (e) {
-box.innerHTML = <div class="tgv-empty">⚠️ Ошибка сети при загрузке сообщений</div>;
-}
-}
-function tgvSetReply(msgId) {
-const msg = (tgvState.lastMessages || []).find(x => Number(x.id) === Number(msgId));
-if (!msg) return;
-const author = msg.out ? "Вы" : (msg.sender_name || tgvState.activePeerTitle || "Собеседник");
-const preview = (msg.text || msg.media_label || "Сообщение").replace(/\s+/g, " ").trim().slice(0, 90);
-tgvState.replyTo = { id: Number(msg.id), author, text: preview };
-const bar = document.getElementById("tgv-reply-bar");
-const who = document.getElementById("tgv-reply-who");
-const txt = document.getElementById("tgv-reply-txt");
-if (who) who.textContent = "Ответ · " + author;
-if (txt) txt.textContent = preview;
-if (bar) bar.classList.add("open");
-const inp = document.getElementById("tgv-send-inp");
-if (inp) inp.focus();
-}
-function tgvClearReply() {
-tgvState.replyTo = null;
-const bar = document.getElementById("tgv-reply-bar");
-if (bar) bar.classList.remove("open");
-}
-async function tgvSendMessage(event) {
-event.preventDefault();
-if (!tgvState.accId || tgvState.activePeerId === null) return;
-const inp = document.getElementById("tgv-send-inp");
-const btn = document.getElementById("tgv-send-btn");
-const foot = document.getElementById("tgv-foot-status");
-const text = (inp.value || "").trim();
-if (!text) return;
-const replyId = tgvState.replyTo ? tgvState.replyTo.id : null;
-btn.disabled = true;
-if (foot) foot.textContent = "Отправка...";
-try {
-const url = ${TGV_API_PREFIX}/${tgvState.accId}/messages/${tgvState.activePeerId}/send;
-const payload = { text };
-if (replyId) payload.reply_to_msg_id = replyId;
-const res = await fetch(url, {
-method: "POST",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify(payload)
-});
-const data = await res.json().catch(() => ({}));
-if (!res.ok || data.error) {
-if (foot) foot.textContent = "Ошибка: " + (data.error || res.status);
-return;
-}
-inp.value = "";
-tgvClearReply();
-if (foot) foot.textContent = "Отправлено";
-await tgvOpenChat(tgvState.activePeerId, tgvState.activePeerTitle, true);
-} catch (e) {
-if (foot) foot.textContent = "Ошибка сети при отправке";
-} finally {
-btn.disabled = false;
-}
-}
-</script>
+    <div id="drawer-mask" class="drawer-mask" onclick="closeDrawer()"></div>
+    <aside id="side-drawer" class="drawer">
+        <div class="drawer-top">
+            <span class="logo-title" style="font-size: 15px;">GHOSTCORE</span>
+            <button type="button" class="drawer-close" onclick="closeDrawer()">✕</button>
+        </div>
+
+        <div class="drawer-cap">Личный кабинет</div>
+        <button type="button" id="nav-profile" class="drawer-btn active" onclick="openSection('profile'); closeDrawer();">👤 Профиль и ключ</button>
+        <button type="button" id="nav-notifications" class="drawer-btn" onclick="openSection('notifications'); closeDrawer();">
+            <span>🔔 Уведомления</span>
+            <span id="drawer-notif-badge" class="badge-count" style="display:none;">0</span>
+        </button>
+
+        <div class="drawer-cap">Функции</div>
+        <button type="button" id="nav-spammer" class="drawer-btn" onclick="openSection('spammer'); closeDrawer();">🚀 Спамер</button>
+        <button type="button" id="nav-inviter" class="drawer-btn" onclick="openSection('inviter'); closeDrawer();">👥 Инвайтер</button>
+        <button type="button" id="nav-parser" class="drawer-btn" onclick="openSection('parser'); closeDrawer();">🔍 Парсер</button>
+        <button type="button" id="nav-accounts" class="drawer-btn" onclick="openSection('accounts'); closeDrawer();">📱 Telegram аккаунты</button>
+
+        <div class="drawer-cap">Навигация</div>
+        <a href="/" class="drawer-btn">💬 Главная и чат</a>
+        <a href="/logout-client" class="drawer-btn">🚪 Выйти</a>
+    </aside>
+
+    <div class="shell">
+        <header class="nav-bar">
+            <div class="nav-left">
+                <button type="button" class="burger-btn" aria-label="Меню" onclick="openDrawer()">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <div class="logo-title" id="section-header-title">КАБИНЕТ</div>
+            </div>
+            <a href="/logout-client" class="exit-link">Выйти</a>
+        </header>
+
+        <div id="status-toast" class="toast"></div>
+
+        <section id="sec-profile" class="frame-card">
+            <div class="frame-title">ВАШ КЛЮЧ ДОСТУПА</div>
+            <div class="key-row">
+                <span id="profile-key" class="key-val">...</span>
+                <button type="button" class="copy-btn" onclick="copyProfileKey()">Копировать</button>
+            </div>
+
+            <div class="stats-row">
+                <div class="stat-box">
+                    <div id="stat-accs" class="stat-num">0</div>
+                    <div class="stat-cap">TG-аккаунтов</div>
+                </div>
+                <div class="stat-box">
+                    <div id="stat-tasks" class="stat-num">0</div>
+                    <div class="stat-cap">Задач запущено</div>
+                </div>
+            </div>
+
+            <form action="/cabinet/update-profile" method="POST" style="margin-top: 14px;">
+                <div class="frame-title" style="margin-bottom: 6px;">НАСТРОЙКИ ПРОФИЛЯ</div>
+
+                <label class="field-label">ИМЯ / НИКНЕЙМ:</label>
+                <input type="text" id="inp-client-name" name="client_name" class="field-box" placeholder="Введите имя" maxlength="40">
+
+                <label class="field-label">СТАТУС / ПОДПИСЬ:</label>
+                <input type="text" id="inp-status-text" name="status_text" class="field-box" placeholder="Например: Работаю в сети..." maxlength="80">
+
+                <button type="submit" class="btn-red">СОХРАНИТЬ ПРОФИЛЬ</button>
+            </form>
+        </section>
+
+        <section id="sec-notifications" class="frame-card" style="display: none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div class="frame-title" style="margin-bottom:0;">УВЕДОМЛЕНИЯ И СОБЫТИЯ</div>
+                <button type="button" class="btn-mini" onclick="markAllRead()">Прочитано</button>
+            </div>
+            <div id="notifications-box" class="notif-list">
+                <div class="empty-hint">Загрузка...</div>
+            </div>
+        </section>
+
+        <section id="sec-accounts" class="frame-card" style="display: none;">
+            <div class="frame-title">TELEGRAM АККАУНТЫ</div>
+            <form action="/cabinet/add-account" method="POST">
+                <input type="text" name="phone" class="field-box" placeholder="+380..." required>
+                <button type="submit" class="btn-red">ЗАПРОСИТЬ SMS КОД</button>
+            </form>
+            <div class="or-divider">ИЛИ АВТОРИЗАЦИЯ</div>
+            <a href="/cabinet/start-qr" class="btn-green">ВХОД ПО QR-КОДУ</a>
+
+            <div class="frame-title" style="margin-top: 16px; margin-bottom: 6px;">ПРИВЯЗАННЫЕ АККАУНТЫ</div>
+            <div id="accounts-list" class="acc-list">
+                <div class="empty-hint">Загрузка аккаунтов...</div>
+            </div>
+        </section>
+
+        <section id="sec-tool" class="frame-card" style="display: none;">
+            <form id="tool-form" action="/cabinet/run-task" method="POST">
+                <input type="hidden" id="task_type" name="task_type" value="spammer">
+                <input type="hidden" id="target_type" name="target_type" value="chats">
+                <input type="hidden" id="spam_mode" name="spam_mode" value="text">
+                <input type="hidden" id="campaign_id" name="campaign_id" value="">
+                <input type="hidden" id="resume_campaign" name="resume_campaign" value="0">
+
+                <div id="block-spammer">
+                    <div class="frame-title">НАСТРОЙКИ СПАМЕРА</div>
+
+                    <label class="field-label">БАЗА ЦЕЛЕЙ (ЧАТЫ ИЛИ ЛЮДИ ЧЕРЕЗ СТРОКУ):</label>
+                    <textarea id="spam_targets_area" name="spam_targets" class="area-box" placeholder="https://t.me/chat_target"></textarea>
+
+                    <label class="field-label">ТИП ЦЕЛИ:</label>
+                    <div class="mode-grid">
+                        <button type="button" id="tt-chats" class="mode-btn active" onclick="setTargetType('chats')">💬 ЧАТЫ / КАНАЛЫ</button>
+                        <button type="button" id="tt-users" class="mode-btn" onclick="setTargetType('users')">👤 ЛЮДИ (ЛС/ТЕЛЕФОНЫ)</button>
+                    </div>
+
+                    <label class="field-label">РЕЖИМ ОТПРАВКИ:</label>
+                    <div class="mode-grid">
+                        <button type="button" id="sm-text" class="mode-btn active" onclick="setSpamMode('text')">📝 ТЕКСТ</button>
+                        <button type="button" id="sm-forward" class="mode-btn" onclick="setSpamMode('forward')">🔁 РЕПОСТ ПО ССЫЛКЕ</button>
+                    </div>
+
+                    <div id="spam-text-box">
+                        <label class="field-label">ТЕКСТ СООБЩЕНИЯ:</label>
+                        <textarea name="spam_texts[]" class="area-box" placeholder="Текст рассылки..."></textarea>
+                    </div>
+
+                    <div id="spam-forward-box" style="display: none;">
+                        <label class="field-label">ССЫЛКА НА ПОСТ ДЛЯ РЕПОСТА:</label>
+                        <input type="text" name="spam_links[]" class="field-box" placeholder="https://t.me/channel/123">
+                    </div>
+
+                    <label class="field-label">ПОРЯДОК РАССЫЛКИ:</label>
+                    <select name="spam_order" class="select-box">
+                        <option value="sequential">Поочередно</option>
+                        <option value="random">Случайно</option>
+                    </select>
+
+                    <div class="two-cols">
+                        <div>
+                            <label class="field-label">ЗАДЕРЖКА (СЕК):</label>
+                            <input type="number" name="spam_delay" class="field-box" value="5" min="0">
+                        </div>
+                        <div>
+                            <label class="field-label">ЛИМИТ НА АКК:</label>
+                            <input type="number" name="spam_limit" class="field-box" value="20" min="1">
+                        </div>
+                    </div>
+
+                    <div id="spam-campaign-panel" class="camp-panel" style="display:none;">
+                        <div class="frame-title" style="margin-bottom:6px;">СОСТОЯНИЕ РАССЫЛКИ</div>
+                        <div id="camp-summary" class="camp-summary"></div>
+
+                        <div class="camp-box">
+                            <div class="camp-box-title" style="color:#22c55e;">Отправлено (<span id="cnt-sent">0</span>)</div>
+                            <div id="list-sent">—</div>
+                        </div>
+
+                        <div class="camp-box">
+                            <div class="camp-box-title" style="color:#fbbf24;">Аккаунт / цель не существует (<span id="cnt-nonexistent">0</span>)</div>
+                            <div id="list-nonexistent">—</div>
+                        </div>
+
+                        <div class="camp-box">
+                            <div class="camp-box-title" style="color:#ff6b81;">Осталось в очереди (<span id="cnt-remaining">0</span>)</div>
+                            <div id="list-remaining">—</div>
+                        </div>
+
+                        <button type="button" id="btn-resume-spam" class="btn-green" onclick="resumeSpamCampaign()">ПРОДОЛЖИТЬ С ОСТАВШИХСЯ</button>
+                    </div>
+                </div>
+
+                <div id="block-inviter" style="display: none;">
+                    <div class="frame-title">НАСТРОЙКИ ИНВАЙТЕРА</div>
+
+                    <label class="field-label">ЦЕЛЕВОЙ ЧАТ ДЛЯ ИНВАЙТА:</label>
+                    <input type="text" name="inviter_target" class="field-box" placeholder="https://t.me/your_chat">
+
+                    <label class="field-label">ЧАТЫ-ДОНОРЫ (ЧЕРЕЗ СТРОКУ):</label>
+                    <textarea name="inviter_sources" class="area-box" placeholder="https://t.me/source_chat"></textarea>
+
+                    <label class="field-label">ПРЯМЫЙ СПИСОК ЮЗЕРНЕЙМОВ (ОПЦИОНАЛЬНО):</label>
+                    <textarea name="inviter_direct_users" class="area-box" placeholder="@username"></textarea>
+
+                    <div class="two-cols">
+                        <div>
+                            <label class="field-label">МИН. ЗАДЕРЖКА:</label>
+                            <input type="number" name="inviter_delay_min" class="field-box" value="10" min="1">
+                        </div>
+                        <div>
+                            <label class="field-label">МАКС. ЗАДЕРЖКА:</label>
+                            <input type="number" name="inviter_delay_max" class="field-box" value="20" min="1">
+                        </div>
+                    </div>
+
+                    <label class="field-label">ЛИМИТ НА АККАУНТ:</label>
+                    <input type="number" name="inviter_limit" class="field-box" value="10" min="1">
+                </div>
+
+                <div id="block-parser" style="display: none;">
+                    <div class="frame-title">НАСТРОЙКИ ПАРСЕРА</div>
+
+                    <label class="field-label">ЧАТЫ ДЛЯ ПАРСИНГА (ЧЕРЕЗ СТРОКУ):</label>
+                    <textarea name="parser_targets" class="area-box" placeholder="https://t.me/target_chat"></textarea>
+
+                    <label class="field-label">РЕЖИМ ПАРСИНГА:</label>
+                    <select name="parser_mode" class="select-box">
+                        <option value="active">Активные участники</option>
+                        <option value="all">Все участники</option>
+                    </select>
+
+                    <label class="field-label">ЛИМИТ ПОЛЬЗОВАТЕЛЕЙ:</label>
+                    <input type="number" name="parser_limit" class="field-box" value="500" min="1">
+
+                    <div id="parser-exports-panel" class="camp-panel" style="display:none;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                            <div class="frame-title" style="margin-bottom:0;">ВЫГРУЗКИ (.TXT)</div>
+                            <button type="button" class="btn-mini" onclick="loadParserExports()">Обновить</button>
+                        </div>
+                        <div id="parser-exports-list" class="export-list"></div>
+                    </div>
+                </div>
+
+                <div id="tool-accounts-box" class="camp-box" style="margin-top: 10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                        <span class="field-label" style="margin:0;">АККАУНТЫ ДЛЯ ЗАДАЧИ:</span>
+                        <button type="button" class="btn-mini" onclick="toggleAllToolAccounts()">ВСЕ / СНЯТЬ</button>
+                    </div>
+                    <div id="tool-accounts-list" style="display:flex; flex-direction:column; gap:6px; font-size:12px;">
+                        <span style="color:#9ca3af;">Загрузка аккаунтов...</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-red" style="margin-top: 14px;">ЗАПУСТИТЬ ЗАДАЧУ</button>
+            </form>
+        </section>
+    </div>
+
+    <script>
+        const drawer = document.getElementById("side-drawer");
+        const mask = document.getElementById("drawer-mask");
+
+        const titles = {
+            profile: "КАБИНЕТ",
+            notifications: "УВЕДОМЛЕНИЯ",
+            spammer: "СПАМЕР",
+            inviter: "ИНВАЙТЕР",
+            parser: "ПАРСЕР",
+            accounts: "АККАУНТЫ"
+        };
+
+        function openDrawer() {
+            drawer.classList.add("open");
+            mask.classList.add("open");
+        }
+        function closeDrawer() {
+            drawer.classList.remove("open");
+            mask.classList.remove("open");
+        }
+
+        function openSection(section) {
+            ["profile", "notifications", "spammer", "inviter", "parser", "accounts"].forEach(id => {
+                const navBtn = document.getElementById("nav-" + id);
+                if (navBtn) navBtn.classList.toggle("active", id === section);
+            });
+
+            document.getElementById("section-header-title").textContent = titles[section] || "КАБИНЕТ";
+
+            document.getElementById("sec-profile").style.display = (section === "profile") ? "block" : "none";
+            document.getElementById("sec-notifications").style.display = (section === "notifications") ? "block" : "none";
+            document.getElementById("sec-accounts").style.display = (section === "accounts") ? "block" : "none";
+            document.getElementById("sec-tool").style.display = (["spammer", "inviter", "parser"].includes(section)) ? "block" : "none";
+
+            if (["spammer", "inviter", "parser"].includes(section)) {
+                document.getElementById("task_type").value = section;
+                ["spammer", "inviter", "parser"].forEach(tool => {
+                    document.getElementById("block-" + tool).style.display = (tool === section) ? "block" : "none";
+                });
+                loadToolAccounts();
+                if (section === "parser") loadParserExports();
+                if (section === "spammer") loadSpamCampaign();
+            }
+
+            if (section === "accounts") loadAccounts();
+            if (section === "notifications") loadNotifications();
+        }
+
+        let cachedToolAccounts = [];
+
+        function renderToolAccountsPicker() {
+            const box = document.getElementById("tool-accounts-list");
+            if (!box) return;
+            const activeOnly = cachedToolAccounts.filter(a => a.status === "Активен");
+            if (!activeOnly.length) {
+                box.innerHTML = `<span style="color:#ff6b81;">Нет аккаунтов со статусом «Активен». Проверьте их в разделе «Аккаунты».</span>`;
+                return;
+            }
+            box.innerHTML = activeOnly.map(a => {
+                const label = `${escapeHtml(a.phone || ("#" + a.id))}${a.proxy_display ? " [" + escapeHtml(a.proxy_display) + "]" : ""}`;
+                return `<label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:4px 6px; background:#0b080c; border:1px solid #231119; border-radius:6px;">
+                    <input type="checkbox" class="tool-acc-chk" name="account_ids[]" value="${a.id}" checked>
+                    <span>${label}</span>
+                </label>`;
+            }).join("");
+        }
+
+        function toggleAllToolAccounts() {
+            const boxes = Array.from(document.querySelectorAll(".tool-acc-chk"));
+            if (!boxes.length) return;
+            const allChecked = boxes.every(b => b.checked);
+            boxes.forEach(b => { b.checked = !allChecked; });
+        }
+
+        async function loadToolAccounts() {
+            try {
+                const res = await fetch("/api/accounts");
+                if (!res.ok) return;
+                const data = await res.json();
+                cachedToolAccounts = Array.isArray(data.accounts) ? data.accounts : [];
+                renderToolAccountsPicker();
+            } catch (e) {}
+        }
+
+        function setTargetType(val) {
+            document.getElementById("target_type").value = val;
+            document.getElementById("tt-chats").classList.toggle("active", val === "chats");
+            document.getElementById("tt-users").classList.toggle("active", val === "users");
+        }
+
+        function setSpamMode(val) {
+            document.getElementById("spam_mode").value = val;
+            document.getElementById("sm-text").classList.toggle("active", val === "text");
+            document.getElementById("sm-forward").classList.toggle("active", val === "forward");
+            document.getElementById("spam-text-box").style.display = (val === "text") ? "block" : "none";
+            document.getElementById("spam-forward-box").style.display = (val === "forward") ? "block" : "none";
+        }
+
+        function copyProfileKey() {
+            const keyText = document.getElementById("profile-key").textContent.trim();
+            if (navigator.clipboard && keyText && keyText !== "...") {
+                navigator.clipboard.writeText(keyText).catch(() => {});
+            }
+        }
+
+        function badgeClass(status) {
+            if (status === "Активен") return "status-badge st-active";
+            if (status === "Спам") return "status-badge st-spam";
+            if (status === "Слетела сессия") return "status-badge st-lost";
+            return "status-badge st-pending";
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function escapeJsAttr(str) {
+            return escapeHtml(str).replace(/'/g, "&#39;");
+        }
+
+        function resumeSpamCampaign() {
+            const campId = document.getElementById("campaign_id").value;
+            if (!campId) return;
+            document.getElementById("resume_campaign").value = "1";
+            document.getElementById("tool-form").submit();
+        }
+
+        async function loadSpamCampaign() {
+            const panel = document.getElementById("spam-campaign-panel");
+            if (!panel) return;
+            try {
+                const res = await fetch("/api/spam-campaign");
+                if (!res.ok) return;
+                const data = await res.json();
+                const c = data.campaign;
+                if (!c) {
+                    panel.style.display = "none";
+                    return;
+                }
+
+                panel.style.display = "block";
+                document.getElementById("campaign_id").value = String(c.id || "");
+                document.getElementById("camp-summary").textContent = `Кампания #${c.id} • Статус: ${c.status}`;
+
+                const sent = Array.isArray(c.sent_targets) ? c.sent_targets : [];
+                const nonex = Array.isArray(c.nonexistent_targets) ? c.nonexistent_targets : [];
+                const rem = Array.isArray(c.remaining_targets) ? c.remaining_targets : [];
+
+                document.getElementById("cnt-sent").textContent = String(sent.length);
+                document.getElementById("cnt-nonexistent").textContent = String(nonex.length);
+                document.getElementById("cnt-remaining").textContent = String(rem.length);
+
+                document.getElementById("list-sent").innerHTML = sent.length ? sent.map(x => `<div>• ${escapeHtml(x)}</div>`).join("") : "—";
+                document.getElementById("list-nonexistent").innerHTML = nonex.length ? nonex.map(x => `<div>• ${escapeHtml(x)}</div>`).join("") : "—";
+                document.getElementById("list-remaining").innerHTML = rem.length ? rem.map(x => `<div>• ${escapeHtml(x)}</div>`).join("") : "—";
+
+                document.getElementById("btn-resume-spam").style.display = rem.length > 0 ? "block" : "none";
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function loadAccounts() {
+            const box = document.getElementById("accounts-list");
+            if (!box) return;
+            try {
+                const res = await fetch("/api/accounts");
+                if (!res.ok) return;
+                const data = await res.json();
+                const list = Array.isArray(data.accounts) ? data.accounts : [];
+                if (!list.length) {
+                    box.innerHTML = '<div class="empty-hint">Аккаунты пока не добавлены</div>';
+                    return;
+                }
+                box.innerHTML = list.map(acc => {
+                    const st = acc.status || "Ожидает код";
+                    const reason = acc.status_reason ? `<div class="acc-reason">${escapeHtml(acc.status_reason)}</div>` : "";
+                    const proxyInfo = acc.proxy_display
+                        ? `<div class="acc-reason" style="color:#86efac;">Прокси: ${escapeHtml(acc.proxy_display)}</div>`
+                        : `<div class="acc-reason">Прокси: не задан (напрямую)</div>`;
+                    const codeForm = st === "Ожидает код"
+                        ? `<form action="/cabinet/verify-code" method="POST" class="code-inline-form">
+                               <input type="hidden" name="acc_id" value="${acc.id}">
+                               <input type="text" name="code" class="field-box" placeholder="Код из TG" required>
+                               <button type="submit" class="btn-mini">Подтвердить</button>
+                           </form>`
+                        : "";
+                    const proxyForm = `
+                        <form action="/cabinet/set-account-proxy" method="POST" class="code-inline-form">
+                            <input type="hidden" name="acc_id" value="${acc.id}">
+                            <input type="text" name="proxy_url" class="field-box" value="${escapeHtml(acc.proxy_raw || "")}" placeholder="socks5://user:pass@ip:port или ip:port:user:pass">
+                            <button type="submit" class="btn-mini">Прокси</button>
+                        </form>
+                        ${acc.proxy_raw ? `
+                        <form action="/cabinet/set-account-proxy" method="POST" style="margin-top:6px;">
+                            <input type="hidden" name="acc_id" value="${acc.id}">
+                            <input type="hidden" name="proxy_url" value="">
+                            <button type="submit" class="btn-mini">Снять прокси</button>
+                        </form>` : ""}`;
+                    const canOpenTg = (st !== "Ожидает код" && st !== "Слетела сессия");
+                    const safePhone = escapeJsAttr(acc.phone);
+                    const openBtn = canOpenTg
+                        ? `<button type="button" class="btn-mini" style="border-color:rgba(56,189,248,0.55);color:#7dd3fc;" onclick="openTgViewer(${acc.id}, '${safePhone}')">💬 Открыть ТГ</button>`
+                        : "";
+                    const phoneHtml = canOpenTg
+                        ? `<span class="acc-phone" style="cursor:pointer;text-decoration:underline dotted #ff1e42;" onclick="openTgViewer(${acc.id}, '${safePhone}')">${escapeHtml(acc.phone)}</span>`
+                        : `<span class="acc-phone">${escapeHtml(acc.phone)}</span>`;
+                    return `
+                        <div class="acc-card">
+                            <div class="acc-top">
+                                ${phoneHtml}
+                                <span class="${badgeClass(st)}">${escapeHtml(st)}</span>
+                            </div>
+                            ${reason}
+                            ${proxyInfo}
+                            ${codeForm}
+                            ${proxyForm}
+                            <div class="acc-actions">
+                                ${openBtn}
+                                <form action="/cabinet/check-account" method="POST" style="margin:0;">
+                                    <input type="hidden" name="acc_id" value="${acc.id}">
+                                    <button type="submit" class="btn-mini">Проверить</button>
+                                </form>
+                                <form action="/cabinet/delete-account" method="POST" style="margin:0;">
+                                    <input type="hidden" name="acc_id" value="${acc.id}">
+                                    <button type="submit" class="btn-mini btn-mini-danger">Удалить</button>
+                                </form>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function loadNotifications() {
+            const box = document.getElementById("notifications-box");
+            if (!box) return;
+            try {
+                const res = await fetch("/api/notifications");
+                if (!res.ok) return;
+                const data = await res.json();
+                const items = Array.isArray(data.notifications) ? data.notifications : [];
+                if (!items.length) {
+                    box.innerHTML = '<div class="empty-hint">Уведомлений пока нет</div>';
+                    return;
+                }
+                box.innerHTML = items.map(n => `
+                    <div class="notif-item ${n.is_read ? "" : "unread"}">
+                        <div class="notif-head">
+                            <span>${escapeHtml(n.title)}</span>
+                            <span class="notif-time">${escapeHtml(n.created_at || "")}</span>
+                        </div>
+                        <div class="notif-body">${escapeHtml(n.message)}</div>
+                    </div>
+                `).join("");
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function markAllRead() {
+            try {
+                await fetch("/api/notifications/read", { method: "POST" });
+                const badge = document.getElementById("drawer-notif-badge");
+                if (badge) {
+                    badge.style.display = "none";
+                    badge.textContent = "0";
+                }
+                loadNotifications();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function loadProfile() {
+            try {
+                const res = await fetch("/api/profile");
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!data.authenticated || !data.profile) return;
+
+                const p = data.profile;
+                document.getElementById("profile-key").textContent = p.key_code || "";
+                document.getElementById("inp-client-name").value = p.client_name || "";
+                document.getElementById("inp-status-text").value = p.status_text || "";
+                document.getElementById("stat-accs").textContent = String(p.tg_accounts_count ?? 0);
+                document.getElementById("stat-tasks").textContent = String(p.tasks_count ?? 0);
+
+                const unread = Number(p.unread_notifications_count || 0);
+                const badge = document.getElementById("drawer-notif-badge");
+                if (badge) {
+                    if (unread > 0) {
+                        badge.textContent = String(unread);
+                        badge.style.display = "inline-block";
+                    } else {
+                        badge.style.display = "none";
+                    }
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const msg = params.get("message");
+        if (msg) {
+            const toast = document.getElementById("status-toast");
+            toast.textContent = msg;
+            toast.style.display = "block";
+            window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+            setTimeout(() => {
+                toast.style.display = "none";
+            }, 5000);
+        }
+
+        function formatExportTime(ts) {
+            const n = Number(ts || 0);
+            if (!n) return "";
+            try {
+                return new Date(n * 1000).toLocaleString("ru-RU", {
+                    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+                });
+            } catch (e) {
+                return "";
+            }
+        }
+
+        async function loadParserExports() {
+            const panel = document.getElementById("parser-exports-panel");
+            const box = document.getElementById("parser-exports-list");
+            if (!panel || !box) return;
+            try {
+                const res = await fetch("/api/parser-exports");
+                if (!res.ok) return;
+                const data = await res.json();
+                const items = Array.isArray(data.exports) ? data.exports : [];
+                if (!items.length) {
+                    panel.style.display = "none";
+                    return;
+                }
+                panel.style.display = "block";
+                box.innerHTML = items.map(it => {
+                    const url = escapeHtml(it.download_url || ("/cabinet/exports/" + encodeURIComponent(it.task_id || "")));
+                    const cnt = Number(it.row_count || 0);
+                    const when = formatExportTime(it.created_at);
+                    return `
+                        <div class="export-item">
+                            <div class="export-meta">
+                                <div class="export-title">База #${escapeHtml(it.task_id || "")}</div>
+                                <div class="export-sub">Пользователей: ${cnt}${when ? " • " + escapeHtml(when) : ""}</div>
+                            </div>
+                            <a class="export-dl" href="${url}" download>Скачать .txt</a>
+                        </div>
+                    `;
+                }).join("");
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        if (window.location.hash === "#inviter") openSection("inviter");
+        else if (window.location.hash === "#parser") openSection("parser");
+        else if (window.location.hash === "#spammer") openSection("spammer");
+        else if (window.location.hash === "#accounts") openSection("accounts");
+        else if (window.location.hash === "#notifications") openSection("notifications");
+        else openSection("profile");
+
+        loadProfile();
+    </script>
+
+    <style>
+        .tgv-mask {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 2, 5, 0.86);
+            backdrop-filter: blur(6px);
+            z-index: 200;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .tgv-mask.open { display: flex; }
+        @media (min-width: 520px) {
+            .tgv-mask.open { align-items: center; padding: 16px; }
+        }
+        .tgv-sheet {
+            width: 100%;
+            max-width: 440px;
+            height: 92vh;
+            max-height: 780px;
+            background: #09070b;
+            border: 1.5px solid #4a121d;
+            border-bottom: none;
+            border-radius: 18px 18px 0 0;
+            box-shadow: 0 -8px 36px rgba(255, 30, 66, 0.25);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            animation: tgvSlideUp 0.22s ease-out;
+        }
+        @media (min-width: 520px) {
+            .tgv-sheet {
+                border-bottom: 1.5px solid #4a121d;
+                border-radius: 16px;
+            }
+        }
+        @keyframes tgvSlideUp {
+            from { transform: translateY(28px); opacity: 0.4; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .tgv-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 12px 14px;
+            background: linear-gradient(180deg, #160a0f 0%, #0e080c 100%);
+            border-bottom: 1px solid #351119;
+            flex: 0 0 auto;
+        }
+        .tgv-head-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+        }
+        .tgv-icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: #1a0c12;
+            border: 1px solid #4a121d;
+            color: #f5f5f7;
+            font-size: 15px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex: 0 0 auto;
+        }
+        .tgv-icon-btn:active { transform: scale(0.95); }
+        .tgv-title-wrap {
+            min-width: 0;
+            flex: 1;
+        }
+        .tgv-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .tgv-sub {
+            font-size: 11px;
+            color: #9e969b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 1px;
+        }
+        .tgv-screens {
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+        }
+        .tgv-view {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            background: #09070b;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .tgv-view-dialogs { transform: translateX(0); }
+        .tgv-view-chat { transform: translateX(100%); }
+        .tgv-sheet.in-chat .tgv-view-dialogs { transform: translateX(-28%); }
+        .tgv-sheet.in-chat .tgv-view-chat { transform: translateX(0); }
+        .tgv-search-wrap {
+            padding: 10px 12px 6px 12px;
+            background: #0c080c;
+            flex: 0 0 auto;
+        }
+        .tgv-search {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 10px;
+            background: #150c11;
+            border: 1px solid #351119;
+            color: #f5f5f7;
+            font-size: 13px;
+            outline: none;
+        }
+        .tgv-search:focus { border-color: #ff1e42; }
+        .tgv-tabs {
+            display: flex;
+            gap: 6px;
+            padding: 6px 12px 10px 12px;
+            border-bottom: 1px solid #260e15;
+            background: #0c080c;
+            flex: 0 0 auto;
+        }
+        .tgv-tab {
+            flex: 1;
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1px solid #2e1018;
+            background: #13090e;
+            color: #9e969b;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+        }
+        .tgv-tab.active {
+            background: rgba(255, 30, 66, 0.18);
+            border-color: #ff1e42;
+            color: #fff;
+        }
+        .tgv-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 6px 8px 18px 8px;
+        }
+        .tgv-dialog {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+            border: 1px solid transparent;
+        }
+        .tgv-dialog:hover, .tgv-dialog:active {
+            background: #150b10;
+            border-color: #2f1119;
+        }
+        .tgv-ava {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: 800;
+            color: #fff;
+            flex: 0 0 auto;
+            letter-spacing: 0.5px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.25);
+        }
+        .tgv-d-mid {
+            flex: 1;
+            min-width: 0;
+        }
+        .tgv-d-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .tgv-d-name {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #f5f5f7;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .tgv-d-time {
+            font-size: 10.5px;
+            color: #8c8288;
+            flex: 0 0 auto;
+        }
+        .tgv-d-bot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 3px;
+        }
+        .tgv-d-prev {
+            font-size: 12px;
+            color: #9e969b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .tgv-unread {
+            background: #ff1e42;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 800;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            box-shadow: 0 0 8px rgba(255, 30, 66, 0.45);
+        }
+        .tgv-msgs {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 12px 16px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            background: radial-gradient(circle at top, #13080d 0%, #08060a 75%);
+        }
+        .tgv-date-pill {
+            align-self: center;
+            background: rgba(25, 13, 18, 0.9);
+            border: 1px solid #351119;
+            color: #b4a9af;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin: 6px 0;
+        }
+        .tgv-bubble {
+            max-width: 82%;
+            padding: 8px 11px;
+            border-radius: 15px;
+            font-size: 13px;
+            line-height: 1.38;
+            word-break: break-word;
+            position: relative;
+        }
+        .tgv-bubble.in {
+            align-self: flex-start;
+            background: #160d12;
+            border: 1px solid #2e1119;
+            color: #f3f4f6;
+            border-bottom-left-radius: 4px;
+        }
+        .tgv-bubble.out {
+            align-self: flex-end;
+            background: linear-gradient(135deg, rgba(199, 18, 48, 0.34), rgba(255, 30, 66, 0.22));
+            border: 1px solid rgba(255, 30, 66, 0.55);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+        .tgv-sender {
+            font-size: 11px;
+            font-weight: 700;
+            color: #ff6b81;
+            margin-bottom: 2px;
+        }
+        .tgv-media-tag {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            color: #7dd3fc;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            padding: 2px 7px;
+            border-radius: 6px;
+            margin-bottom: 3px;
+        }
+        .tgv-meta {
+            font-size: 10px;
+            color: #9e969b;
+            text-align: right;
+            margin-top: 3px;
+        }
+        .tgv-bubble.out .tgv-meta { color: #ffc2cd; }
+        .tgv-foot {
+            padding: 9px 12px;
+            background: #0e080c;
+            border-top: 1px solid #2b1018;
+            text-align: center;
+            font-size: 11px;
+            color: #9e969b;
+            flex: 0 0 auto;
+        }
+        .tgv-reply-btn {
+            background: transparent;
+            border: none;
+            color: #b4a9af;
+            font-size: 11px;
+            cursor: pointer;
+            padding: 0 4px;
+            line-height: 1;
+        }
+        .tgv-reply-btn:hover { color: #ff1e42; }
+        .tgv-quoted {
+            border-left: 2.5px solid #ff1e42;
+            background: rgba(255, 30, 66, 0.12);
+            border-radius: 6px;
+            padding: 4px 7px;
+            margin-bottom: 5px;
+            font-size: 11px;
+            color: #e5d4d8;
+        }
+        .tgv-quoted-author {
+            font-weight: 700;
+            color: #ff6b81;
+            font-size: 10.5px;
+        }
+        .tgv-reply-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 12px;
+            background: #14090e;
+            border-top: 1px solid #4a121d;
+            border-left: 3px solid #ff1e42;
+            flex: 0 0 auto;
+        }
+        .tgv-reply-bar.open { display: flex; }
+        .tgv-reply-info {
+            min-width: 0;
+            flex: 1;
+            font-size: 11.5px;
+        }
+        .tgv-reply-who {
+            font-weight: 700;
+            color: #ff6b81;
+            font-size: 10.5px;
+        }
+        .tgv-reply-txt {
+            color: #d4c7ce;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .tgv-reply-cancel {
+            background: #1e0d14;
+            border: 1px solid #4a121d;
+            color: #f5f5f7;
+            border-radius: 6px;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            flex: 0 0 auto;
+        }
+        .tgv-send-form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background: #0e080c;
+            border-top: 1px solid #2b1018;
+            flex: 0 0 auto;
+        }
+        .tgv-send-inp {
+            flex: 1;
+            min-width: 0;
+            padding: 9px 12px;
+            border-radius: 10px;
+            background: #150c11;
+            border: 1px solid #351119;
+            color: #f5f5f7;
+            font-size: 13px;
+            outline: none;
+        }
+        .tgv-send-inp:focus { border-color: #ff1e42; }
+        .tgv-send-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(135deg, #c71230, #ff1e42);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            flex: 0 0 auto;
+        }
+        .tgv-send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .tgv-skel {
+            height: 58px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #12090e 25%, #1f1018 50%, #12090e 75%);
+            background-size: 200% 100%;
+            animation: tgvShimmer 1.2s infinite;
+        }
+        @keyframes tgvShimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .tgv-empty {
+            text-align: center;
+            color: #9e969b;
+            font-size: 12px;
+            padding: 28px 14px;
+        }
+    </style>
+
+    <div id="tgv-mask" class="tgv-mask" onclick="if(event.target===this) closeTgViewer()">
+        <div id="tgv-sheet" class="tgv-sheet">
+            <div class="tgv-head">
+                <div class="tgv-head-left">
+                    <button type="button" id="tgv-back-btn" class="tgv-icon-btn" style="display:none;" onclick="tgvBackToDialogs()">‹</button>
+                    <div class="tgv-title-wrap">
+                        <div id="tgv-head-title" class="tgv-title">Telegram</div>
+                        <div id="tgv-head-sub" class="tgv-sub">Загрузка...</div>
+                    </div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                    <button type="button" class="tgv-icon-btn" title="Обновить" onclick="tgvRefreshCurrent()">↻</button>
+                    <button type="button" class="tgv-icon-btn" title="Закрыть" onclick="closeTgViewer()">✕</button>
+                </div>
+            </div>
+
+            <div class="tgv-screens">
+                <div class="tgv-view tgv-view-dialogs">
+                    <div class="tgv-search-wrap">
+                        <input type="text" id="tgv-search-inp" class="tgv-search" placeholder="Поиск по чатам и контактам..." oninput="tgvRenderDialogs()">
+                    </div>
+                    <div class="tgv-tabs">
+                        <button type="button" class="tgv-tab active" data-filter="all" onclick="tgvSetFilter('all')">Все</button>
+                        <button type="button" class="tgv-tab" data-filter="private" onclick="tgvSetFilter('private')">Личные</button>
+                        <button type="button" class="tgv-tab" data-filter="group" onclick="tgvSetFilter('group')">Группы / Каналы</button>
+                    </div>
+                    <div id="tgv-dialogs-list" class="tgv-list"></div>
+                </div>
+
+                <div class="tgv-view tgv-view-chat">
+                    <div id="tgv-msgs-list" class="tgv-msgs"></div>
+                    <div id="tgv-reply-bar" class="tgv-reply-bar">
+                        <div class="tgv-reply-info">
+                            <div id="tgv-reply-who" class="tgv-reply-who">Ответ</div>
+                            <div id="tgv-reply-txt" class="tgv-reply-txt"></div>
+                        </div>
+                        <button type="button" class="tgv-reply-cancel" title="Отменить ответ" onclick="tgvClearReply()">✕</button>
+                    </div>
+                    <form id="tgv-send-form" class="tgv-send-form" onsubmit="tgvSendMessage(event)">
+                        <input type="text" id="tgv-send-inp" class="tgv-send-inp" placeholder="Написать сообщение..." autocomplete="off">
+                        <button type="submit" id="tgv-send-btn" class="tgv-send-btn">➤</button>
+                    </form>
+                    <div id="tgv-foot-status" class="tgv-foot">Активный режим чата</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const TGV_API_PREFIX = "/api/tg-viewer";
+        let tgvState = {
+            accId: null,
+            phone: "",
+            dialogs: [],
+            filter: "all",
+            activePeerId: null,
+            activePeerTitle: "",
+            replyTo: null,
+            lastMessages: []
+        };
+
+        const TGV_COLORS = [
+            "linear-gradient(135deg, #e11d48, #9f1239)",
+            "linear-gradient(135deg, #7c3aed, #4c1d95)",
+            "linear-gradient(135deg, #0284c7, #075985)",
+            "linear-gradient(135deg, #059669, #065f46)",
+            "linear-gradient(135deg, #d97706, #92400e)",
+            "linear-gradient(135deg, #db2777, #831843)"
+        ];
+
+        function tgvAvatarColor(id) {
+            const n = Math.abs(Number(id) || 0);
+            return TGV_COLORS[n % TGV_COLORS.length];
+        }
+
+        function tgvInitials(title) {
+            const parts = String(title || "?").trim().split(/\s+/);
+            if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+            return String(title || "?").slice(0, 2).toUpperCase();
+        }
+
+        function tgvEsc(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function tgvJsAttr(str) {
+            return tgvEsc(str).replace(/'/g, "&#39;");
+        }
+
+        function openTgViewer(accId, phoneLabel) {
+            if (!accId) return;
+            tgvState.accId = accId;
+            tgvState.phone = phoneLabel || ("Аккаунт #" + accId);
+            tgvState.dialogs = [];
+            tgvState.activePeerId = null;
+            document.getElementById("tgv-search-inp").value = "";
+            document.getElementById("tgv-sheet").classList.remove("in-chat");
+            document.getElementById("tgv-back-btn").style.display = "none";
+            document.getElementById("tgv-head-title").textContent = tgvState.phone;
+            document.getElementById("tgv-head-sub").textContent = "Подключение к сессии...";
+            document.getElementById("tgv-mask").classList.add("open");
+            tgvLoadDialogs(false);
+        }
+
+        function closeTgViewer() {
+            document.getElementById("tgv-mask").classList.remove("open");
+        }
+
+        function tgvBackToDialogs() {
+            tgvState.activePeerId = null;
+            document.getElementById("tgv-sheet").classList.remove("in-chat");
+            document.getElementById("tgv-back-btn").style.display = "none";
+            document.getElementById("tgv-head-title").textContent = tgvState.phone;
+            document.getElementById("tgv-head-sub").textContent = `Диалогов: ${tgvState.dialogs.length}`;
+        }
+
+        function tgvSetFilter(f) {
+            tgvState.filter = f;
+            document.querySelectorAll(".tgv-tab").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.filter === f);
+            });
+            tgvRenderDialogs();
+        }
+
+        function tgvRefreshCurrent() {
+            if (tgvState.activePeerId !== null) {
+                tgvOpenChat(tgvState.activePeerId, tgvState.activePeerTitle, true);
+            } else {
+                tgvLoadDialogs(true);
+            }
+        }
+
+        async function tgvLoadDialogs(forceRefresh) {
+            const box = document.getElementById("tgv-dialogs-list");
+            box.innerHTML = '<div class="tgv-skel"></div>'.repeat(6);
+            try {
+                const q = forceRefresh ? "?refresh=1" : "";
+                const res = await fetch(`${TGV_API_PREFIX}/${tgvState.accId}/dialogs${q}`);
+                const data = await res.json();
+                if (!res.ok || data.error) {
+                    box.innerHTML = `<div class="tgv-empty">⚠️ ${tgvEsc(data.error || "Не удалось загрузить диалоги")}</div>`;
+                    document.getElementById("tgv-head-sub").textContent = "Ошибка доступа";
+                    return;
+                }
+                tgvState.dialogs = Array.isArray(data.dialogs) ? data.dialogs : [];
+                if (data.account_title) {
+                    tgvState.phone = data.account_title;
+                    if (tgvState.activePeerId === null) {
+                        document.getElementById("tgv-head-title").textContent = tgvState.phone;
+                    }
+                }
+                document.getElementById("tgv-head-sub").textContent = `Диалогов загружено: ${tgvState.dialogs.length}`;
+                tgvRenderDialogs();
+            } catch (e) {
+                box.innerHTML = `<div class="tgv-empty">⚠️ Ошибка сети при загрузке чатов</div>`;
+            }
+        }
+
+        function tgvRenderDialogs() {
+            const box = document.getElementById("tgv-dialogs-list");
+            const q = (document.getElementById("tgv-search-inp").value || "").trim().toLowerCase();
+            const filtered = tgvState.dialogs.filter(d => {
+                if (tgvState.filter === "private" && d.chat_type !== "private") return false;
+                if (tgvState.filter === "group" && d.chat_type === "private") return false;
+                if (q) {
+                    const hay = ((d.title || "") + " " + (d.username || "") + " " + (d.last_message || "")).toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (!filtered.length) {
+                box.innerHTML = '<div class="tgv-empty">Чаты не найдены</div>';
+                return;
+            }
+
+            box.innerHTML = filtered.map(d => {
+                const unreadHtml = d.unread_count > 0 ? `<span class="tgv-unread">${d.unread_count}</span>` : "";
+                const prefix = d.chat_type === "channel" ? "📢 " : (d.chat_type === "group" ? "👥 " : "");
+                const safeTitle = tgvJsAttr(d.title);
+                return `
+                    <div class="tgv-dialog" onclick="tgvOpenChat(${d.peer_id}, '${safeTitle}', false)">
+                        <div class="tgv-ava" style="background:${tgvAvatarColor(d.peer_id)}">${tgvEsc(tgvInitials(d.title))}</div>
+                        <div class="tgv-d-mid">
+                            <div class="tgv-d-top">
+                                <div class="tgv-d-name">${prefix}${tgvEsc(d.title)}</div>
+                                <div class="tgv-d-time">${tgvEsc(d.time_str || "")}</div>
+                            </div>
+                            <div class="tgv-d-bot">
+                                <div class="tgv-d-prev">${tgvEsc(d.last_message || "Нет сообщений")}</div>
+                                ${unreadHtml}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        async function tgvOpenChat(peerId, peerTitle, forceRefresh) {
+            tgvState.activePeerId = peerId;
+            tgvState.activePeerTitle = peerTitle || "Чат";
+            tgvClearReply();
+            document.getElementById("tgv-sheet").classList.add("in-chat");
+            document.getElementById("tgv-back-btn").style.display = "inline-flex";
+            document.getElementById("tgv-head-title").textContent = tgvState.activePeerTitle;
+            document.getElementById("tgv-head-sub").textContent = "Загрузка сообщений...";
+
+            const box = document.getElementById("tgv-msgs-list");
+            box.innerHTML = '<div class="tgv-skel"></div>'.repeat(5);
+
+            try {
+                const q = forceRefresh ? "?refresh=1" : "";
+                const res = await fetch(`${TGV_API_PREFIX}/${tgvState.accId}/messages/${peerId}${q}`);
+                const data = await res.json();
+                if (!res.ok || data.error) {
+                    box.innerHTML = `<div class="tgv-empty">⚠️ ${tgvEsc(data.error || "Ошибка загрузки сообщений")}</div>`;
+                    document.getElementById("tgv-head-sub").textContent = "Ошибка";
+                    return;
+                }
+                document.getElementById("tgv-head-sub").textContent = data.subtitle || "История переписки";
+                const msgs = Array.isArray(data.messages) ? data.messages : [];
+                tgvState.lastMessages = msgs;
+                if (!msgs.length) {
+                    box.innerHTML = '<div class="tgv-empty">В этом чате пока нет сообщений</div>';
+                    return;
+                }
+
+                let lastDate = "";
+                const htmlParts = [];
+                msgs.forEach(m => {
+                    if (m.date_label && m.date_label !== lastDate) {
+                        lastDate = m.date_label;
+                        htmlParts.push(`<div class="tgv-date-pill">${tgvEsc(lastDate)}</div>`);
+                    }
+                    const side = m.out ? "out" : "in";
+                    const senderHtml = (!m.out && m.sender_name) ? `<div class="tgv-sender">${tgvEsc(m.sender_name)}</div>` : "";
+                    const quoteHtml = (m.reply_text || m.reply_author)
+                        ? `<div class="tgv-quoted"><div class="tgv-quoted-author">${tgvEsc(m.reply_author || "Сообщение")}</div><div>${tgvEsc(m.reply_text || "")}</div></div>`
+                        : "";
+                    const mediaHtml = m.media_label ? `<div class="tgv-media-tag">${tgvEsc(m.media_label)}</div>` : "";
+                    const textHtml = m.text ? `<div>${tgvEsc(m.text).replace(/\n/g, "<br>")}</div>` : "";
+                    const replyBtnHtml = m.id
+                        ? `<button type="button" class="tgv-reply-btn" title="Ответить" onclick="tgvSetReply(${m.id})">↩</button>`
+                        : "";
+                    htmlParts.push(`
+                        <div class="tgv-bubble ${side}">
+                            ${senderHtml}
+                            ${quoteHtml}
+                            ${mediaHtml}
+                            ${textHtml}
+                            <div class="tgv-meta">${replyBtnHtml}${tgvEsc(m.time_str || "")}</div>
+                        </div>
+                    `);
+                });
+                box.innerHTML = htmlParts.join("");
+                box.scrollTop = box.scrollHeight;
+                const foot = document.getElementById("tgv-foot-status");
+                if (foot) foot.textContent = "Активный режим чата";
+            } catch (e) {
+                box.innerHTML = `<div class="tgv-empty">⚠️ Ошибка сети при загрузке сообщений</div>`;
+            }
+        }
+
+        function tgvSetReply(msgId) {
+            const msg = (tgvState.lastMessages || []).find(x => Number(x.id) === Number(msgId));
+            if (!msg) return;
+            const author = msg.out ? "Вы" : (msg.sender_name || tgvState.activePeerTitle || "Собеседник");
+            const preview = (msg.text || msg.media_label || "Сообщение").replace(/\s+/g, " ").trim().slice(0, 90);
+            tgvState.replyTo = { id: Number(msg.id), author, text: preview };
+            const bar = document.getElementById("tgv-reply-bar");
+            const who = document.getElementById("tgv-reply-who");
+            const txt = document.getElementById("tgv-reply-txt");
+            if (who) who.textContent = "Ответ · " + author;
+            if (txt) txt.textContent = preview;
+            if (bar) bar.classList.add("open");
+            const inp = document.getElementById("tgv-send-inp");
+            if (inp) inp.focus();
+        }
+
+        function tgvClearReply() {
+            tgvState.replyTo = null;
+            const bar = document.getElementById("tgv-reply-bar");
+            if (bar) bar.classList.remove("open");
+        }
+
+        async function tgvSendMessage(event) {
+            event.preventDefault();
+            if (!tgvState.accId || tgvState.activePeerId === null) return;
+
+            const inp = document.getElementById("tgv-send-inp");
+            const btn = document.getElementById("tgv-send-btn");
+            const foot = document.getElementById("tgv-foot-status");
+            const text = (inp.value || "").trim();
+            if (!text) return;
+
+            const replyId = tgvState.replyTo ? tgvState.replyTo.id : null;
+            btn.disabled = true;
+            if (foot) foot.textContent = "Отправка...";
+
+            try {
+                const url = `${TGV_API_PREFIX}/${tgvState.accId}/messages/${tgvState.activePeerId}/send`;
+                const payload = { text };
+                if (replyId) payload.reply_to_msg_id = replyId;
+                const res = await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (!res.ok || data.error) {
+                    if (foot) foot.textContent = "Ошибка: " + (data.error || res.status);
+                    return;
+                }
+
+                inp.value = "";
+                tgvClearReply();
+                if (foot) foot.textContent = "Отправлено";
+                await tgvOpenChat(tgvState.activePeerId, tgvState.activePeerTitle, true);
+            } catch (e) {
+                if (foot) foot.textContent = "Ошибка сети при отправке";
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
 </body>
 </html>
