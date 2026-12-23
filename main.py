@@ -462,7 +462,7 @@ def admin_update_pulse(
     )
     db.commit()
     db.close()
-    return RedirectResponse(url=f"{SECRET_PATH}?message=ÐÑÐ»ÑÑ+Ð¾Ð±Ð½Ð¾Ð²Ð»ÑÐ½", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%9F%D1%83%D0%BB%D1%8C%D1%81%20%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D1%91%D0%BD", status_code=303)
 
 
 def get_active_home_banners() -> List[dict]:
@@ -686,7 +686,7 @@ async def check_single_account(request: Request, acc_id: int = Form(...)):
     db.close()
 
     if not row:
-        return RedirectResponse(url="/cabinet?message=ÐÐºÐºÐ°ÑÐ½Ñ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½", status_code=303)
+        return RedirectResponse(url="/cabinet?message=%D0%90%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82 Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½", status_code=303)
 
     checked = await check_and_sync_account(dict(row), client_key)
     if checked.get("client"):
@@ -698,7 +698,7 @@ async def check_single_account(request: Request, acc_id: int = Form(...)):
     status_label = checked.get("status") or "ÐÐµÐ¸Ð·Ð²ÐµÑÑÐ½Ð¾"
     reason_part = f" ({checked['status_reason']})" if checked.get("status_reason") else ""
     msg = urllib.parse.quote(f"Ð¡ÑÐ°ÑÑÑ Ð°ÐºÐºÐ°ÑÐ½ÑÐ°: {status_label}{reason_part}")
-    return RedirectResponse(url=f"/cabinet?message={msg}#accounts", status_code=303)
+    return RedirectResponse(url=f"/cabinet?message=%7Bmsg}#accounts", status_code=303)
 
 
 @app.get("/api/notifications")
@@ -768,7 +768,7 @@ async def admin_add_banner(
     db.commit()
     db.close()
 
-    return RedirectResponse(url=f"{SECRET_PATH}?message=ÐÐ°Ð½Ð½ÐµÑ+Ð´Ð¾Ð±Ð°Ð²Ð»ÐµÐ½", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%91%D0%B0%D0%BD%D0%BD%D0%B5%D1%80%20%D0%B4%D0%BE%D0%B1%D0%B0%D0%B2%D0%BB%D0%B5%D0%BD", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/banners/toggle")
@@ -784,7 +784,7 @@ async def admin_toggle_banner(request: Request, banner_id: int = Form(...)):
         db.execute("UPDATE home_banners SET is_active = ? WHERE id = ?", (next_val, banner_id))
         db.commit()
     db.close()
-    return RedirectResponse(url=f"{SECRET_PATH}?message=Ð¡ÑÐ°ÑÑÑ+Ð±Ð°Ð½Ð½ÐµÑÐ°+Ð¾Ð±Ð½Ð¾Ð²Ð»ÑÐ½", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%A1%D1%82%D0%B0%D1%82%D1%83%D1%81%20%D0%B1%D0%B0%D0%BD%D0%BD%D0%B5%D1%80%D0%B0%20%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D1%91%D0%BD", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/banners/delete")
@@ -805,7 +805,7 @@ async def admin_delete_banner(request: Request, banner_id: int = Form(...)):
     db.execute("DELETE FROM home_banners WHERE id = ?", (banner_id,))
     db.commit()
     db.close()
-    return RedirectResponse(url=f"{SECRET_PATH}?message=ÐÐ°Ð½Ð½ÐµÑ+ÑÐ´Ð°Ð»ÑÐ½", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%91%D0%B0%D0%BD%D0%BD%D0%B5%D1%80%20%D1%83%D0%B4%D0%B0%D0%BB%D1%91%D0%BD", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/banner/disable")
@@ -821,7 +821,7 @@ def admin_disable_legacy_banner(request: Request):
         url=current_banner.get("url") or "",
         image_url=current_banner.get("image_url") or "",
     )
-    return RedirectResponse(url=f"{SECRET_PATH}?message=Ð¡ÑÐ°ÑÑÐ¹+Ð±Ð°Ð½Ð½ÐµÑ+Ð¾ÑÐºÐ»ÑÑÑÐ½", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%A1%D1%82%D0%B0%D1%80%D1%8B%D0%B9%20%D0%B1%D0%B0%D0%BD%D0%BD%D0%B5%D1%80%20%D0%BE%D1%82%D0%BA%D0%BB%D1%8E%D1%87%D1%91%D0%BD", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/banner/clear-legacy")
@@ -845,7 +845,7 @@ def admin_clear_legacy_banner(request: Request):
         url="",
         image_url="",
     )
-    return RedirectResponse(url=f"{SECRET_PATH}?message=Ð¡ÑÐ°ÑÑÐ¹+Ð±Ð°Ð½Ð½ÐµÑ+Ð¾ÑÐ¸ÑÐµÐ½", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%A1%D1%82%D0%B0%D1%80%D1%8B%D0%B9%20%D0%B1%D0%B0%D0%BD%D0%BD%D0%B5%D1%80%20%D0%BE%D1%87%D0%B8%D1%89%D0%B5%D0%BD", status_code=303)
 
 
 @app.get("/api/profile")
@@ -890,7 +890,7 @@ async def update_profile_route(request: Request):
         ).fetchone()
         db.close()
         if dup:
-            return RedirectResponse(url="/cabinet?message=Ð­ÑÐ¾+Ð¸Ð¼Ñ+ÑÐ¶Ðµ+Ð·Ð°Ð½ÑÑÐ¾#profile", status_code=303)
+            return RedirectResponse(url="/cabinet?message=%D0%AD%D1%82%D0%BE%20%D0%B8%D0%BC%D1%8F%20%D1%83%D0%B6%D0%B5%20%D0%B7%D0%B0%D0%BD%D1%8F%D1%82%D0%BE%23profile", status_code=303)
 
     update_client_profile(client_key, new_name or profile.get("client_name", ""), new_status)
     return RedirectResponse(url="/cabinet?message=ÐÑÐ¾ÑÐ¸Ð»Ñ+ÑÐ¾ÑÑÐ°Ð½ÑÐ½#profile", status_code=303)
@@ -1005,7 +1005,7 @@ async def admin_update_banner(
         db.commit()
         db.close()
 
-    return RedirectResponse(url=f"{SECRET_PATH}?message=ÐÐ°Ð½Ð½ÐµÑ+Ð¾Ð±Ð½Ð¾Ð²Ð»ÑÐ½", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%91%D0%B0%D0%BD%D0%BD%D0%B5%D1%80%20%D0%BE%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D1%91%D0%BD", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/banner/clear-image")
@@ -1029,7 +1029,7 @@ def admin_clear_banner_image(request: Request):
         url=current_banner.get("url", ""),
         image_url="",
     )
-    return RedirectResponse(url=f"{SECRET_PATH}?message=ÐÐ°ÑÑÐ¸Ð½ÐºÐ°+ÑÐ´Ð°Ð»ÐµÐ½Ð°", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%9A%D0%B0%D1%80%D1%82%D0%B8%D0%BD%D0%BA%D0%B0%20%D1%83%D0%B4%D0%B0%D0%BB%D0%B5%D0%BD%D0%B0", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/chat/clear")
@@ -1039,7 +1039,7 @@ async def admin_clear_chat(request: Request):
 
     clear_chat_messages_db()
     await chat_manager.broadcast({"type": "clear"})
-    return RedirectResponse(url=f"{SECRET_PATH}?message=Ð§Ð°Ñ+Ð¾ÑÐ¸ÑÐµÐ½", status_code=303)
+    return RedirectResponse(url=f"{SECRET_PATH}?message=%D0%A7%D0%B0%D1%82%20%D0%BE%D1%87%D0%B8%D1%89%D0%B5%D0%BD", status_code=303)
 
 
 @app.post(f"{SECRET_PATH}/chat/delete")
@@ -1049,7 +1049,7 @@ async def admin_delete_chat_message(request: Request, msg_id: int = Form(...)):
 
     delete_chat_message_db(msg_id)
     await chat_manager.broadcast({"type": "delete", "id": msg_id})
-    return RedirectResponse(url=f"{SECRET_ADMIN_PATH}?message=Ð¡Ð¾Ð¾Ð±ÑÐµÐ½Ð¸Ðµ+ÑÐ´Ð°Ð»ÐµÐ½Ð¾", status_code=303)
+    return RedirectResponse(url=f"{SECRET_ADMIN_PATH}?message=%D0%A1%D0%BE%D0%BE%D0%B1%D1%89%D0%B5%D0%BD%D0%B8%D0%B5%20%D1%83%D0%B4%D0%B0%D0%BB%D0%B5%D0%BD%D0%BE", status_code=303)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -1308,7 +1308,7 @@ def home_page(request: Request, error: str = None):
         <aside id="side-drawer" class="drawer">
             <div class="drawer-top">
                 <span class="logo-title" style="font-size: 15px;">GHOSTCORE</span>
-                <button type="button" class="drawer-close" onclick="closeDrawer()">â</button>
+                <button type="button" class="drawer-close" onclick="closeDrawer()">Ã¢ÂÂ</button>
             </div>
             <div class="drawer-cap">ÐÐ°Ð²Ð¸Ð³Ð°ÑÐ¸Ñ</div>
             <a href="/" class="drawer-link" onclick="closeDrawer()">ÐÐ»Ð°Ð²Ð½Ð°Ñ</a>
@@ -1359,7 +1359,7 @@ def home_page(request: Request, error: str = None):
                 titleEl.textContent = banner.title || "GHOSTCORE"; textEl.textContent = banner.text || ""; bodyEl.style.display = "block";
                 if (total > 1) {{
                     const sec = Math.max(2, Number(banner.duration_sec || 8));
-                    counterEl.textContent = `${{index + 1}}/${{total}} â¢ ${{sec}}s`; counterEl.style.display = "inline-block"; trackEl.style.display = "block";
+                    counterEl.textContent = `${{index + 1}}/${{total}} Ã¢ÂÂ¢ ${{sec}}s`; counterEl.style.display = "inline-block"; trackEl.style.display = "block";
                     barEl.style.transition = "none"; barEl.style.transform = "scaleX(1)"; void barEl.offsetWidth;
                     barEl.style.transition = `transform ${{sec}}s linear`; barEl.style.transform = "scaleX(0)";
                 }} else {{ counterEl.style.display = "none"; trackEl.style.display = "none"; }}
@@ -1584,7 +1584,7 @@ async def start_qr_auth(request: Request):
         """
     except Exception as e:
         await client.disconnect()
-        return RedirectResponse(url=f"/cabinet?message=ÐÑÐ¸Ð±ÐºÐ° Ð·Ð°Ð¿ÑÑÐºÐ° QR: {str(e)}", status_code=303)
+        return RedirectResponse(url=f"/cabinet?message=%D0%9E%D1%88%D0%B8%D0%B1%D0%BA%D0%B0 Ð·Ð°Ð¿ÑÑÐºÐ° QR: {str(e)}", status_code=303)
 
 
 @app.get("/cabinet/check-qr", response_class=HTMLResponse)
@@ -1595,7 +1595,7 @@ async def check_qr_auth(request: Request, sid: str):
 
     if sid not in qr_sessions:
         msg = urllib.parse.quote("QR-ÑÐµÑÑÐ¸Ñ Ð¸ÑÑÐµÐºÐ»Ð° Ð¸Ð»Ð¸ ÑÐµÑÐ²ÐµÑ Ð¿ÐµÑÐµÐ·Ð°Ð¿ÑÑÐºÐ°Ð»ÑÑ. ÐÑÐºÑÐ¾Ð¹ÑÐµ QR Ð·Ð°Ð½Ð¾Ð²Ð¾.")
-        return RedirectResponse(url=f"/cabinet?message={msg}#accounts", status_code=303)
+        return RedirectResponse(url=f"/cabinet?message=%7Bmsg}#accounts", status_code=303)
 
     data = qr_sessions[sid]
     if data.get("owner_key") != client_key:
@@ -1621,7 +1621,7 @@ async def check_qr_auth(request: Request, sid: str):
 
         if not authorized:
             msg = urllib.parse.quote("ÐÑÐ¾Ð´ Ð¿Ð¾ QR ÐµÑÑ Ð½Ðµ Ð¿Ð¾Ð´ÑÐ²ÐµÑÐ¶Ð´ÑÐ½ Ð² Telegram. ÐÐ¾Ð´ÑÐ²ÐµÑÐ´Ð¸ÑÐµ Ð²ÑÐ¾Ð´ Ð¸ Ð½Ð°Ð¶Ð¼Ð¸ÑÐµ Â«ÐÑÐ¾Ð²ÐµÑÐ¸ÑÑ Ð²ÑÐ¾Ð´Â».")
-            return RedirectResponse(url=f"/cabinet?message={msg}#accounts", status_code=303)
+            return RedirectResponse(url=f"/cabinet?message=%7Bmsg}#accounts", status_code=303)
 
         me = await client.get_me()
         phone_str = f"+{me.phone}" if me and me.phone else "QR-ÐÐºÐºÐ°ÑÐ½Ñ"
@@ -1666,11 +1666,11 @@ async def check_qr_auth(request: Request, sid: str):
         log_ok(f"QR-Ð°ÐºÐºÐ°ÑÐ½Ñ Ð¿Ð¾Ð´ÐºÐ»ÑÑÑÐ½: {phone_str}")
         notify_user_sync(client_key, f"ÐÐ¾Ð´ÐºÐ»ÑÑÑÐ½ Ð½Ð¾Ð²ÑÐ¹ TG-Ð°ÐºÐºÐ°ÑÐ½Ñ Ð¿Ð¾ QR: {phone_str}")
         msg = urllib.parse.quote(f"QR-ÐºÐ¾Ð´ ÑÑÐ¿ÐµÑÐ½Ð¾ ÑÐºÐ°Ð½Ð¸ÑÐ¾Ð²Ð°Ð½! ÐÐºÐºÐ°ÑÐ½Ñ: {phone_str}")
-        return RedirectResponse(url=f"/cabinet?message={msg}#accounts", status_code=303)
+        return RedirectResponse(url=f"/cabinet?message=%7Bmsg}#accounts", status_code=303)
     except Exception as e:
         log_err(f"ÐÑÐ¸Ð±ÐºÐ° QR-Ð²ÑÐ¾Ð´Ð°: {e}")
         msg = urllib.parse.quote(f"ÐÑÐ¸Ð±ÐºÐ° QR: {str(e)}")
-        return RedirectResponse(url=f"/cabinet?message={msg}#accounts", status_code=303)
+        return RedirectResponse(url=f"/cabinet?message=%7Bmsg}#accounts", status_code=303)
 
 
 @app.post("/cabinet/add-account")
@@ -1705,11 +1705,11 @@ async def add_client_account(request: Request, phone: str = Form(...)):
         db.close()
 
         log_ok(f"ÐÐ°Ð¿ÑÐ¾ÑÐµÐ½ ÐºÐ¾Ð´ Ð´Ð»Ñ {clean_phone}")
-        return RedirectResponse(url="/cabinet?message=ÐÐ¾Ð´ Ð¾ÑÐ¿ÑÐ°Ð²Ð»ÐµÐ½!", status_code=303)
+        return RedirectResponse(url="/cabinet?message=%D0%9A%D0%BE%D0%B4 Ð¾ÑÐ¿ÑÐ°Ð²Ð»ÐµÐ½!", status_code=303)
     except Exception as e:
         await client.disconnect()
         log_err(f"ÐÑÐ¸Ð±ÐºÐ° Ð·Ð°Ð¿ÑÐ¾ÑÐ° ÐºÐ¾Ð´Ð° Ð´Ð»Ñ {clean_phone}: {e}")
-        return RedirectResponse(url=f"/cabinet?message=ÐÑÐ¸Ð±ÐºÐ° Ð·Ð°Ð¿ÑÐ¾ÑÐ° ÐºÐ¾Ð´Ð°: {str(e)}", status_code=303)
+        return RedirectResponse(url=f"/cabinet?message=%D0%9E%D1%88%D0%B8%D0%B1%D0%BA%D0%B0 Ð·Ð°Ð¿ÑÐ¾ÑÐ° ÐºÐ¾Ð´Ð°: {str(e)}", status_code=303)
 
 
 @app.post("/cabinet/verify-code")
@@ -1727,7 +1727,7 @@ async def verify_client_code(request: Request, acc_id: int = Form(...), code: st
     db.close()
 
     if not acc:
-        return RedirectResponse(url="/cabinet?message=ÐÐºÐºÐ°ÑÐ½Ñ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½", status_code=303)
+        return RedirectResponse(url="/cabinet?message=%D0%90%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82 Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½", status_code=303)
 
     plain_session = decrypt_secret(acc["session_string"] or "")
     plain_hash = decrypt_secret(acc["phone_code_hash"] or "")
@@ -1754,11 +1754,11 @@ async def verify_client_code(request: Request, acc_id: int = Form(...), code: st
 
         log_ok(f"ÐÐºÐºÐ°ÑÐ½Ñ {acc['phone']} Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½ ({ACCOUNT_STATUS_ACTIVE})")
         notify_user_sync(client_key, f"TG-Ð°ÐºÐºÐ°ÑÐ½Ñ {acc['phone']} ÑÑÐ¿ÐµÑÐ½Ð¾ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½ Ð² ÐºÐ°Ð±Ð¸Ð½ÐµÑÐµ.")
-        return RedirectResponse(url="/cabinet?message=ÐÐºÐºÐ°ÑÐ½Ñ ÑÑÐ¿ÐµÑÐ½Ð¾ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½!", status_code=303)
+        return RedirectResponse(url="/cabinet?message=%D0%90%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82 ÑÑÐ¿ÐµÑÐ½Ð¾ Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð¾Ð²Ð°Ð½!", status_code=303)
     except Exception as e:
         await client.disconnect()
         log_err(f"ÐÑÐ¸Ð±ÐºÐ° Ð²ÑÐ¾Ð´Ð° Ð¿Ð¾ ÐºÐ¾Ð´Ñ {acc['phone']}: {e}")
-        return RedirectResponse(url=f"/cabinet?message=ÐÑÐ¸Ð±ÐºÐ° Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð°ÑÐ¸Ð¸: {str(e)}", status_code=303)
+        return RedirectResponse(url=f"/cabinet?message=%D0%9E%D1%88%D0%B8%D0%B1%D0%BA%D0%B0 Ð°Ð²ÑÐ¾ÑÐ¸Ð·Ð°ÑÐ¸Ð¸: {str(e)}", status_code=303)
 
 
 @app.post("/cabinet/set-account-proxy")
@@ -1770,7 +1770,7 @@ def set_account_proxy(request: Request, acc_id: int = Form(...), proxy_url: str 
     clean_proxy = (proxy_url or "").strip()
     if clean_proxy and parse_proxy_tuple(clean_proxy) is None:
         err = urllib.parse.quote("ÐÐµÐ²ÐµÑÐ½ÑÐ¹ ÑÐ¾ÑÐ¼Ð°Ñ Ð¿ÑÐ¾ÐºÑÐ¸. ÐÑÐ¸Ð¼ÐµÑ: socks5://user:pass@ip:port Ð¸Ð»Ð¸ ip:port:user:pass")
-        return RedirectResponse(url=f"/cabinet?message={err}#accounts", status_code=303)
+        return RedirectResponse(url=f"/cabinet?message=%7Berr}#accounts", status_code=303)
 
     enc_proxy = encrypt_secret(clean_proxy) if clean_proxy else ""
     cands = _client_key_candidates(client_key)
@@ -1784,10 +1784,10 @@ def set_account_proxy(request: Request, acc_id: int = Form(...), proxy_url: str 
     db.close()
 
     if cur.rowcount == 0:
-        return RedirectResponse(url="/cabinet?message=ÐÐºÐºÐ°ÑÐ½Ñ+Ð½Ðµ+Ð½Ð°Ð¹Ð´ÐµÐ½#accounts", status_code=303)
+        return RedirectResponse(url="/cabinet?message=%D0%90%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82%20%D0%BD%D0%B5%20%D0%BD%D0%B0%D0%B9%D0%B4%D0%B5%D0%BD%23accounts", status_code=303)
 
     msg = urllib.parse.quote("ÐÑÐ¾ÐºÑÐ¸ ÑÐ¾ÑÑÐ°Ð½ÑÐ½!" if clean_proxy else "ÐÑÐ¾ÐºÑÐ¸ Ð¾ÑÐºÐ»ÑÑÑÐ½")
-    return RedirectResponse(url=f"/cabinet?message={msg}#accounts", status_code=303)
+    return RedirectResponse(url=f"/cabinet?message=%7Bmsg}#accounts", status_code=303)
 
 
 @app.post("/cabinet/delete-account")
@@ -1804,7 +1804,7 @@ def delete_client_account(request: Request, acc_id: int = Form(...)):
     db.commit()
     db.close()
 
-    return RedirectResponse(url="/cabinet?message=ÐÐºÐºÐ°ÑÐ½Ñ ÑÐ´Ð°Ð»ÐµÐ½", status_code=303)
+    return RedirectResponse(url="/cabinet?message=%D0%90%D0%BA%D0%BA%D0%B0%D1%83%D0%BD%D1%82 ÑÐ´Ð°Ð»ÐµÐ½", status_code=303)
 
 
 @app.post("/cabinet/run-task")
@@ -2009,7 +2009,7 @@ async def run_client_task(request: Request):
 
     log_ok(f"ÐÐ°Ð´Ð°ÑÐ° {task_type} Ð·Ð°Ð²ÐµÑÑÐµÐ½Ð°: {res_text}")
     notify_user_sync(client_key, f"ÐÐ°Ð´Ð°ÑÐ° ({task_type}): {res_text}")
-    return RedirectResponse(url="/cabinet?message=ÐÐ°Ð´Ð°ÑÐ° Ð¾Ð±ÑÐ°Ð±Ð¾ÑÐ°Ð½Ð°!#spammer", status_code=303)
+    return RedirectResponse(url="/cabinet?message=%D0%97%D0%B0%D0%B4%D0%B0%D1%87%D0%B0 Ð¾Ð±ÑÐ°Ð±Ð¾ÑÐ°Ð½Ð°!#spammer", status_code=303)
 
 
 
