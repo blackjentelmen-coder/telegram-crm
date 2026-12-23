@@ -10,7 +10,7 @@ import urllib.request
 import urllib.parse
 from datetime import datetime as _dt
 from typing import List
-from fastapi import FastAPI, Form, Request, Response, UploadFile, File, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Form, Request, UploadFile, File, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from telethon import TelegramClient
@@ -99,10 +99,25 @@ app.include_router(admin.router)
 qr_sessions = {}
 
 
+def _cookie_samesite() -> str:
+    return "none" if IS_HTTPS else "lax"
+
+
+def _set_client_cookie(resp, key_code: str):
+    resp.set_cookie(
+        key=CLIENT_COOKIE_NAME,
+        value=sign_value(key_code),
+        httponly=True,
+        samesite=_cookie_samesite(),
+        secure=IS_HTTPS,
+        path="/",
+    )
+
+
 def _insert_client_tg_account(cursor, client_key: str, phone: str, session_string: str, phone_code_hash, status: str, status_reason: str, checked_at: str = ""):
     cols = [r["name"] for r in cursor.execute("PRAGMA table_info(client_tg_accounts)").fetchall()]
     base_map = {
-        "client_key": client_key or GUEST_KEY,
+        "client_key": client_key,
         "phone": phone,
         "session_string": session_string,
         "phone_code_hash": phone_code_hash,
@@ -176,22 +191,24 @@ def get_account_proxy_tuple(acc_row: dict):
     return parse_proxy_tuple(plain)
 
 
-def get_session_key_from_request(request: Request) -> str:
+def get_session_key_from_request(request: Request) -> str | None:
     raw = request.cookies.get(CLIENT_COOKIE_NAME)
     verified = verify_signed_value(raw)
-    return verified.strip().upper() if verified else GUEST_KEY
+    clean = verified.strip().upper() if verified else ""
+    return clean or None
 
 
-def get_session_key_from_ws(websocket: WebSocket) -> str:
+def get_session_key_from_ws(websocket: WebSocket) -> str | None:
     raw = websocket.cookies.get(CLIENT_COOKIE_NAME)
     verified = verify_signed_value(raw)
-    return verified.strip().upper() if verified else GUEST_KEY
+    clean = verified.strip().upper() if verified else ""
+    return clean or None
 
 
 def _client_key_candidates(client_key: str | None) -> List[str]:
     clean = (client_key or "").strip().upper()
-    if not clean or clean == GUEST_KEY:
-        return [GUEST_KEY, ""]
+    if not clean:
+        return []
     return [clean]
 
 
@@ -483,7 +500,9 @@ chat_manager = ChatConnectionManager()
 
 def get_authorized_client(client_key: str | None):
     clean = (client_key or "").strip().upper()
-    if not clean or clean == GUEST_KEY:
+    if not clean:
+        return None
+    if clean == GUEST_KEY:
         return dict(GUEST_CLIENT)
     init_banners_table()
     db = get_db()
@@ -499,12 +518,12 @@ def get_authorized_client(client_key: str | None):
         ).fetchone()
     db.close()
     if not row:
-        return dict(GUEST_CLIENT)
+        return None
     data = dict(row)
     if (data.get("status") or "").lower() == "banned":
         return None
     data["is_muted"] = int(data.get("is_muted") or 0)
-    data["is_paid"] = 1
+    data["is_paid"] = int(data.get("is_paid") or 1)
     data["badge_label"] = (data.get("badge_label") or "").strip()
     data["badge_style"] = (data.get("badge_style") or "vip").lower()
     return data
@@ -575,6 +594,8 @@ def api_get_accounts(request: Request):
     if not user:
         return JSONResponse({"authenticated": False, "accounts": []}, status_code=401)
     cands = _client_key_candidates(client_key)
+    if not cands:
+        return JSONResponse({"authenticated": False, "accounts": []}, status_code=401)
     placeholders = ",".join("?" for _ in cands)
     db = get_db()
     rows = db.execute(
@@ -798,7 +819,8 @@ def api_get_profile(request: Request):
             "is_paid": True,
         }
         return JSONResponse({"authenticated": True, "profile": profile})
-    profile = get_client_profile(client_key) or dict(GUEST_CLIENT)
+    profile = get_client_profile(client_key) or dict(user)
+    profile["key_code"] = client_key
     profile["is_paid"] = True
     return JSONResponse({"authenticated": True, "profile": profile})
 
@@ -1003,7 +1025,7 @@ def home_page(request: Request, error: str = None):
         """
         if is_auth else
         """
-        <a href="/cabinet" class="drawer-link drawer-hot" onclick="closeDrawer()">Открыть Mini App</a>
+        <a href="/cabinet" class="drawer-link drawer-hot" onclick="closeDrawer()">Вход / Регистрация</a>
         """
     )
 
@@ -1022,9 +1044,17 @@ def home_page(request: Request, error: str = None):
         if is_auth else
         f"""
         <section id="guest-auth" class="frame-card">
-            <div class="frame-title">ACCESS RESTRICTED</div>
+            <div class="frame-title">ACCESS KEY REQUIRED</div>
             {err_html}
-            <a href="/cabinet" class="btn-submit" style="width: 100%;">OPEN MINI APP</a>
+            <form method="post" action="/login" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
+                <input type="text" name="key_code" class="field-box" placeholder="Введите ключ доступа" required>
+                <button type="submit" class="btn-submit" style="width:100%;">ВОЙТИ ПО КЛЮЧУ</button>
+            </form>
+            <div class="or-line">ИЛИ СОЗДАТЬ НОВЫЙ КЛЮЧ</div>
+            <form method="post" action="/register" style="display:flex;flex-direction:column;gap:8px;">
+                <input type="text" name="client_name" class="field-box" placeholder="Ваше имя / ник" required>
+                <button type="submit" class="btn-ghost" style="width:100%;">РЕГИСТРАЦИЯ</button>
+            </form>
         </section>
         """
     )
@@ -1167,404 +1197,66 @@ def home_page(request: Request, error: str = None):
                 color: var(--text-main);
                 font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             }}
-            .shell {{
-                width: 100%;
-                max-width: 420px;
-                margin: 0 auto;
-            }}
-            .nav-bar {{
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                padding: 8px 4px 14px 4px;
-            }}
+            .shell {{ width: 100%; max-width: 420px; margin: 0 auto; }}
+            .nav-bar {{ display: flex; align-items: center; justify-content: space-between; padding: 8px 4px 14px 4px; }}
             .burger-btn {{
-                width: 38px;
-                height: 38px;
-                background: transparent;
-                border: 1px solid rgba(255, 30, 66, 0.25);
-                border-radius: 8px;
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                align-items: center;
-                gap: 4px;
-                cursor: pointer;
-                padding: 0;
+                width: 38px; height: 38px; background: transparent; border: 1px solid rgba(255, 30, 66, 0.25);
+                border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; cursor: pointer; padding: 0;
             }}
-            .burger-btn span {{
-                width: 18px;
-                height: 2px;
-                background: var(--text-main);
-                border-radius: 2px;
-            }}
-            .logo-title {{
-                font-size: 20px;
-                font-weight: 800;
-                letter-spacing: 2px;
-                color: var(--neon-red);
-                text-shadow: 0 0 12px var(--neon-red-soft);
-                text-transform: uppercase;
-            }}
+            .burger-btn span {{ width: 18px; height: 2px; background: var(--text-main); border-radius: 2px; }}
+            .logo-title {{ font-size: 20px; font-weight: 800; letter-spacing: 2px; color: var(--neon-red); text-shadow: 0 0 12px var(--neon-red-soft); text-transform: uppercase; }}
             .avatar-btn {{
-                width: 38px;
-                height: 38px;
-                border-radius: 9px;
-                border: 1.5px solid var(--neon-red);
-                box-shadow: 0 0 10px var(--neon-red-soft);
-                background: #1b0b10;
-                color: var(--neon-red);
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                text-decoration: none;
-                font-size: 16px;
-                font-weight: 700;
+                width: 38px; height: 38px; border-radius: 9px; border: 1.5px solid var(--neon-red); box-shadow: 0 0 10px var(--neon-red-soft);
+                background: #1b0b10; color: var(--neon-red); display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 16px; font-weight: 700;
             }}
-            .drawer-mask {{
-                position: fixed;
-                inset: 0;
-                background: rgba(0, 0, 0, 0.7);
-                z-index: 80;
-                display: none;
-            }}
+            .drawer-mask {{ position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); z-index: 80; display: none; }}
             .drawer-mask.open {{ display: block; }}
             .drawer {{
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 270px;
-                max-width: 82vw;
-                height: 100vh;
-                background: #0d080b;
-                border-right: 1px solid var(--panel-border);
-                z-index: 90;
-                padding: 16px;
-                transform: translateX(-100%);
-                transition: transform 0.2s ease;
-                display: flex;
-                flex-direction: column;
-                gap: 8px;
+                position: fixed; top: 0; left: 0; width: 270px; max-width: 82vw; height: 100vh; background: #0d080b;
+                border-right: 1px solid var(--panel-border); z-index: 90; padding: 16px; transform: translateX(-100%); transition: transform 0.2s ease; display: flex; flex-direction: column; gap: 8px;
             }}
             .drawer.open {{ transform: translateX(0); }}
-            .drawer-top {{
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                padding-bottom: 10px;
-                border-bottom: 1px solid var(--panel-border);
-            }}
-            .drawer-close {{
-                background: #1a0d12;
-                border: 1px solid var(--panel-border);
-                color: var(--text-main);
-                border-radius: 6px;
-                width: 28px;
-                height: 28px;
-                cursor: pointer;
-            }}
-            .drawer-cap {{
-                font-size: 10px;
-                text-transform: uppercase;
-                letter-spacing: 1px;
-                color: var(--text-muted);
-                margin-top: 6px;
-            }}
-            .drawer-link {{
-                display: block;
-                padding: 10px 12px;
-                border-radius: 8px;
-                text-decoration: none;
-                color: var(--text-main);
-                background: #160c10;
-                border: 1px solid #2d1017;
-                font-size: 13px;
-                font-weight: 600;
-            }}
-            .drawer-hot {{
-                border-color: var(--neon-red);
-                background: rgba(255, 30, 66, 0.14);
-            }}
+            .drawer-top {{ display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--panel-border); }}
+            .drawer-close {{ background: #1a0d12; border: 1px solid var(--panel-border); color: var(--text-main); border-radius: 6px; width: 28px; height: 28px; cursor: pointer; }}
+            .drawer-cap {{ font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-top: 6px; }}
+            .drawer-link {{ display: block; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: var(--text-main); background: #160c10; border: 1px solid #2d1017; font-size: 13px; font-weight: 600; }}
+            .drawer-hot {{ border-color: var(--neon-red); background: rgba(255, 30, 66, 0.14); }}
             .drawer-dim {{ color: var(--text-muted); }}
-            .top-zone {{
-                margin-bottom: 12px;
-            }}
-            .pulse-bar {{
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 8px;
-                padding: 8px 12px;
-                border-radius: 10px;
-                margin-bottom: 8px;
-                font-size: 12px;
-                font-weight: 700;
-                letter-spacing: 0.4px;
-                background: #14090e;
-                border: 1px solid var(--neon-red);
-                box-shadow: 0 0 10px var(--neon-red-soft);
-            }}
-            .pulse-left {{
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                min-width: 0;
-            }}
-            .pulse-dot {{
-                width: 8px;
-                height: 8px;
-                border-radius: 50%;
-                flex: 0 0 auto;
-                background: var(--neon-red);
-                box-shadow: 0 0 8px var(--neon-red);
-                animation: pulseBlink 1.6s infinite ease-in-out;
-            }}
-            @keyframes pulseBlink {{
-                0%, 100% {{ opacity: 1; transform: scale(1); }}
-                50% {{ opacity: 0.45; transform: scale(0.85); }}
-            }}
-            .pulse-tag {{
-                font-size: 9px;
-                font-weight: 800;
-                letter-spacing: 0.8px;
-                text-transform: uppercase;
-                padding: 2px 6px;
-                border-radius: 999px;
-                border: 1px solid currentColor;
-                flex: 0 0 auto;
-            }}
-            .pulse-live {{ border-color: #22c55e; box-shadow: 0 0 10px rgba(34, 197, 94, 0.25); }}
-            .pulse-live .pulse-dot {{ background: #22c55e; box-shadow: 0 0 8px #22c55e; }}
-            .pulse-live .pulse-tag {{ color: #22c55e; }}
-            .pulse-drop {{ border-color: #a855f7; box-shadow: 0 0 10px rgba(168, 85, 247, 0.28); }}
-            .pulse-drop .pulse-dot {{ background: #a855f7; box-shadow: 0 0 8px #a855f7; }}
-            .pulse-drop .pulse-tag {{ color: #c084fc; }}
-            .pulse-event {{ border-color: #38bdf8; box-shadow: 0 0 10px rgba(56, 189, 248, 0.25); }}
-            .pulse-event .pulse-dot {{ background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }}
-            .pulse-event .pulse-tag {{ color: #38bdf8; }}
-            .pulse-alert {{ border-color: var(--neon-red); box-shadow: 0 0 10px var(--neon-red-soft); }}
-            .pulse-alert .pulse-dot {{ background: var(--neon-red); box-shadow: 0 0 8px var(--neon-red); }}
-            .pulse-alert .pulse-tag {{ color: var(--neon-red); }}
-            .banner-card {{
-                display: none;
-                position: relative;
-                border-radius: 12px;
-                overflow: hidden;
-                border: 1.5px solid var(--neon-red);
-                box-shadow: 0 0 14px var(--neon-red-soft);
-                background: #13080c;
-                text-decoration: none;
-                color: var(--text-main);
-                margin-bottom: 8px;
-                opacity: 1;
-                transform: translateY(0) scale(1);
-                transition: opacity 0.35s ease, transform 0.35s ease;
-            }}
-            .banner-card.banner-fade-out {{
-                opacity: 0;
-                transform: translateY(-6px) scale(0.985);
-            }}
-            .banner-img {{
-                width: 100%;
-                max-height: 170px;
-                object-fit: cover;
-                display: none;
-            }}
-            .banner-overlay {{
-                padding: 11px 13px;
-                background: linear-gradient(90deg, rgba(12, 5, 8, 0.92) 0%, rgba(12, 5, 8, 0.55) 100%);
-            }}
-            .banner-top-row {{
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 8px;
-            }}
-            .banner-title {{
-                font-size: 13px;
-                font-weight: 800;
-                letter-spacing: 0.8px;
-                text-transform: uppercase;
-                color: var(--text-main);
-            }}
-            .banner-timer-pill {{
-                font-size: 10px;
-                font-weight: 700;
-                letter-spacing: 0.6px;
-                color: var(--neon-red);
-                background: rgba(255, 30, 66, 0.14);
-                border: 1px solid rgba(255, 30, 66, 0.45);
-                border-radius: 999px;
-                padding: 2px 7px;
-                white-space: nowrap;
-            }}
-            .banner-sub {{
-                font-size: 12px;
-                color: #e5d4d8;
-                margin-top: 3px;
-            }}
-            .banner-progress-track {{
-                width: 100%;
-                height: 2px;
-                background: rgba(255, 30, 66, 0.16);
-                overflow: hidden;
-            }}
-            .banner-progress-bar {{
-                height: 100%;
-                width: 100%;
-                background: linear-gradient(90deg, #c71230, var(--neon-red));
-                transform-origin: left center;
-                transition: none;
-            }}
-            .frame-card {{
-                background: var(--panel-bg);
-                border: 1.5px solid var(--panel-border);
-                border-radius: 12px;
-                padding: 13px;
-                margin-bottom: 12px;
-                box-shadow: inset 0 0 18px rgba(255, 30, 66, 0.06);
-            }}
-            .frame-title {{
-                font-size: 12px;
-                font-weight: 700;
-                letter-spacing: 1px;
-                text-transform: uppercase;
-                color: var(--text-main);
-                margin-bottom: 10px;
-            }}
-            .chat-notice {{
-                font-size: 11px;
-                color: #fcd34d;
-                background: rgba(245, 158, 11, 0.14);
-                border: 1px solid rgba(245, 158, 11, 0.4);
-                border-radius: 7px;
-                padding: 6px 9px;
-                margin-bottom: 8px;
-            }}
-            .tx-list {{
-                min-height: 180px;
-                max-height: 320px;
-                overflow-y: auto;
-                display: flex;
-                flex-direction: column;
-                gap: 7px;
-                margin-bottom: 10px;
-                padding: 6px;
-                background: #0a0608;
-                border: 1px solid #2c0e15;
-                border-radius: 8px;
-            }}
-            .tx-item {{
-                background: #1a0d12;
-                border: 1px solid #351119;
-                border-radius: 7px;
-                padding: 7px 10px;
-                font-size: 13px;
-                line-height: 1.35;
-                word-break: break-word;
-            }}
-            .tx-nick {{
-                color: var(--neon-red);
-                font-weight: 700;
-                margin-right: 5px;
-            }}
-            .chat-badge {{
-                display: inline-block;
-                font-size: 9px;
-                font-weight: 800;
-                letter-spacing: 0.6px;
-                text-transform: uppercase;
-                padding: 1px 6px;
-                border-radius: 999px;
-                margin-right: 6px;
-                vertical-align: middle;
-            }}
+            .top-zone {{ margin-bottom: 12px; }}
+            .pulse-bar {{ display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 10px; margin-bottom: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.4px; background: #14090e; border: 1px solid var(--neon-red); box-shadow: 0 0 10px var(--neon-red-soft); }}
+            .pulse-left {{ display: flex; align-items: center; gap: 8px; min-width: 0; }}
+            .pulse-dot {{ width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; background: var(--neon-red); box-shadow: 0 0 8px var(--neon-red); animation: pulseBlink 1.6s infinite ease-in-out; }}
+            @keyframes pulseBlink {{ 0%, 100% {{ opacity: 1; transform: scale(1); }} 50% {{ opacity: 0.45; transform: scale(0.85); }} }}
+            .pulse-tag {{ font-size: 9px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; border: 1px solid currentColor; flex: 0 0 auto; }}
+            .pulse-live {{ border-color: #22c55e; }} .pulse-live .pulse-dot {{ background: #22c55e; }} .pulse-live .pulse-tag {{ color: #22c55e; }}
+            .pulse-drop {{ border-color: #a855f7; }} .pulse-drop .pulse-dot {{ background: #a855f7; }} .pulse-drop .pulse-tag {{ color: #c084fc; }}
+            .pulse-event {{ border-color: #38bdf8; }} .pulse-event .pulse-dot {{ background: #38bdf8; }} .pulse-event .pulse-tag {{ color: #38bdf8; }}
+            .pulse-alert {{ border-color: var(--neon-red); }} .pulse-alert .pulse-dot {{ background: var(--neon-red); }} .pulse-alert .pulse-tag {{ color: var(--neon-red); }}
+            .banner-card {{ display: none; position: relative; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--neon-red); box-shadow: 0 0 14px var(--neon-red-soft); background: #13080c; text-decoration: none; color: var(--text-main); margin-bottom: 8px; transition: opacity 0.35s ease, transform 0.35s ease; }}
+            .banner-card.banner-fade-out {{ opacity: 0; transform: translateY(-6px) scale(0.985); }}
+            .banner-img {{ width: 100%; max-height: 170px; object-fit: cover; display: none; }}
+            .banner-overlay {{ padding: 11px 13px; background: linear-gradient(90deg, rgba(12, 5, 8, 0.92) 0%, rgba(12, 5, 8, 0.55) 100%); }}
+            .banner-top-row {{ display: flex; align-items: center; justify-content: space-between; gap: 8px; }}
+            .banner-title {{ font-size: 13px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; }}
+            .banner-timer-pill {{ font-size: 10px; font-weight: 700; color: var(--neon-red); background: rgba(255, 30, 66, 0.14); border: 1px solid rgba(255, 30, 66, 0.45); border-radius: 999px; padding: 2px 7px; }}
+            .banner-sub {{ font-size: 12px; color: #e5d4d8; margin-top: 3px; }}
+            .banner-progress-track {{ width: 100%; height: 2px; background: rgba(255, 30, 66, 0.16); overflow: hidden; }}
+            .banner-progress-bar {{ height: 100%; width: 100%; background: linear-gradient(90deg, #c71230, var(--neon-red)); transform-origin: left center; }}
+            .frame-card {{ background: var(--panel-bg); border: 1.5px solid var(--panel-border); border-radius: 12px; padding: 13px; margin-bottom: 12px; }}
+            .frame-title {{ font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }}
+            .chat-notice {{ font-size: 11px; color: #fcd34d; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 7px; padding: 6px 9px; margin-bottom: 8px; }}
+            .tx-list {{ min-height: 180px; max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; padding: 6px; background: #0a0608; border: 1px solid #2c0e15; border-radius: 8px; }}
+            .tx-item {{ background: #1a0d12; border: 1px solid #351119; border-radius: 7px; padding: 7px 10px; font-size: 13px; line-height: 1.35; word-break: break-word; }}
+            .tx-nick {{ color: var(--neon-red); font-weight: 700; margin-right: 5px; }}
+            .chat-badge {{ display: inline-block; font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 1px 6px; border-radius: 999px; margin-right: 6px; }}
             .chat-badge-vip {{ background: rgba(255, 30, 66, 0.18); color: #ff8fa3; border: 1px solid rgba(255, 30, 66, 0.5); }}
-            .chat-badge-staff {{ background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.5); }}
-            .chat-badge-mod {{ background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.5); }}
-            .chat-badge-tester {{ background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.5); }}
-            .chat-badge-pro {{ background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.5); }}
-            .chat-badge-alert {{ background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.6); }}
-            .tx-form {{
-                display: flex;
-                gap: 8px;
-                align-items: center;
-            }}
-            .field-box {{
-                width: 100%;
-                padding: 9px 12px;
-                background: #14090d;
-                border: 1px solid #571522;
-                border-radius: 7px;
-                color: var(--text-main);
-                font-size: 13px;
-                outline: none;
-            }}
-            .field-box:focus {{
-                border-color: var(--neon-red);
-                box-shadow: 0 0 8px var(--neon-red-soft);
-            }}
-            .btn-send {{
-                width: 44px;
-                height: 36px;
-                flex: 0 0 auto;
-                border: none;
-                border-radius: 7px;
-                background: linear-gradient(135deg, #c71230, var(--neon-red));
-                color: #fff;
-                font-size: 15px;
-                font-weight: 700;
-                cursor: pointer;
-                box-shadow: 0 0 10px var(--neon-red-soft);
-            }}
-            .btn-submit {{
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                padding: 10px 14px;
-                border: none;
-                border-radius: 7px;
-                background: linear-gradient(135deg, #c71230, var(--neon-red));
-                color: #fff;
-                font-size: 12px;
-                font-weight: 800;
-                letter-spacing: 1px;
-                text-transform: uppercase;
-                cursor: pointer;
-                box-shadow: 0 0 12px var(--neon-red-soft);
-                white-space: nowrap;
-                text-decoration: none;
-            }}
-            .btn-ghost {{
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                padding: 10px 14px;
-                border-radius: 7px;
-                background: #180c11;
-                border: 1px solid #4a121d;
-                color: var(--text-main);
-                font-size: 12px;
-                font-weight: 700;
-                letter-spacing: 0.8px;
-                text-transform: uppercase;
-                cursor: pointer;
-                white-space: nowrap;
-                text-decoration: none;
-            }}
-            .or-line {{
-                text-align: center;
-                font-size: 10px;
-                letter-spacing: 1px;
-                color: var(--text-muted);
-                margin: 8px 0;
-            }}
-            .err-box {{
-                color: var(--neon-red);
-                font-size: 12px;
-                text-align: center;
-                margin-bottom: 8px;
-            }}
+            .tx-form {{ display: flex; gap: 8px; align-items: center; }}
+            .field-box {{ width: 100%; padding: 9px 12px; background: #14090d; border: 1px solid #571522; border-radius: 7px; color: var(--text-main); font-size: 13px; outline: none; }}
+            .btn-send {{ width: 44px; height: 36px; flex: 0 0 auto; border: none; border-radius: 7px; background: linear-gradient(135deg, #c71230, var(--neon-red)); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }}
+            .btn-submit {{ display: inline-flex; align-items: center; justify-content: center; padding: 10px 14px; border: none; border-radius: 7px; background: linear-gradient(135deg, #c71230, var(--neon-red)); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; text-decoration: none; }}
+            .btn-ghost {{ display: inline-flex; align-items: center; justify-content: center; padding: 10px 14px; border-radius: 7px; background: #180c11; border: 1px solid #4a121d; color: var(--text-main); font-size: 12px; font-weight: 700; text-transform: uppercase; cursor: pointer; text-decoration: none; }}
+            .or-line {{ text-align: center; font-size: 10px; letter-spacing: 1px; color: var(--text-muted); margin: 4px 0; }}
+            .err-box {{ color: var(--neon-red); font-size: 12px; text-align: center; margin-bottom: 8px; }}
         </style>
     </head>
     <body>
@@ -1581,21 +1273,14 @@ def home_page(request: Request, error: str = None):
 
         <div class="shell">
             <header class="nav-bar">
-                <button type="button" class="burger-btn" aria-label="Меню" onclick="openDrawer()">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </button>
+                <button type="button" class="burger-btn" aria-label="Меню" onclick="openDrawer()"><span></span><span></span><span></span></button>
                 <div class="logo-title">GHOSTCORE</div>
                 <a href="/cabinet" class="avatar-btn" title="Кабинет">👤</a>
             </header>
 
             <div class="top-zone">
                 <div id="live-pulse-bar" class="pulse-bar pulse-live" style="display:none;">
-                    <div class="pulse-left">
-                        <span class="pulse-dot"></span>
-                        <span id="live-pulse-text"></span>
-                    </div>
+                    <div class="pulse-left"><span class="pulse-dot"></span><span id="live-pulse-text"></span></div>
                     <span id="live-pulse-tag" class="pulse-tag">LIVE</span>
                 </div>
                 <a id="ad-banner" href="#" target="_blank" class="banner-card">
@@ -1607,9 +1292,7 @@ def home_page(request: Request, error: str = None):
                         </div>
                         <div id="ad-text" class="banner-sub"></div>
                     </div>
-                    <div id="ad-progress-track" class="banner-progress-track" style="display:none;">
-                        <div id="ad-progress-bar" class="banner-progress-bar"></div>
-                    </div>
+                    <div id="ad-progress-track" class="banner-progress-track" style="display:none;"><div id="ad-progress-bar" class="banner-progress-bar"></div></div>
                 </a>
             </div>
 
@@ -1619,131 +1302,48 @@ def home_page(request: Request, error: str = None):
         <script>
             const drawer = document.getElementById("side-drawer");
             const mask = document.getElementById("drawer-mask");
-
-            function openDrawer() {{
-                drawer.classList.add("open");
-                mask.classList.add("open");
-            }}
-            function closeDrawer() {{
-                drawer.classList.remove("open");
-                mask.classList.remove("open");
-            }}
-
-            let bannerTimerId = null;
-            let bannerQueue = [];
-            let bannerIndex = 0;
-
+            function openDrawer() {{ drawer.classList.add("open"); mask.classList.add("open"); }}
+            function closeDrawer() {{ drawer.classList.remove("open"); mask.classList.remove("open"); }}
+            let bannerTimerId = null, bannerQueue = [], bannerIndex = 0;
             function renderBannerItem(banner, index, total) {{
-                const bannerEl = document.getElementById("ad-banner");
-                const imgEl = document.getElementById("ad-image");
-                const bodyEl = document.getElementById("ad-body");
-                const titleEl = document.getElementById("ad-title");
-                const textEl = document.getElementById("ad-text");
-                const counterEl = document.getElementById("ad-counter");
-                const trackEl = document.getElementById("ad-progress-track");
-                const barEl = document.getElementById("ad-progress-bar");
-
-                if (!banner || (!banner.text && !banner.image_url && !banner.title)) {{
-                    bannerEl.style.display = "none";
-                    return;
-                }}
-
-                if (banner.url) bannerEl.href = banner.url;
-                else bannerEl.removeAttribute("href");
-
-                if (banner.image_url) {{
-                    imgEl.src = banner.image_url;
-                    imgEl.style.display = "block";
-                }} else {{
-                    imgEl.style.display = "none";
-                    imgEl.src = "";
-                }}
-
-                titleEl.textContent = banner.title || "GHOSTCORE";
-                textEl.textContent = banner.text || "";
-                bodyEl.style.display = "block";
-
+                const bannerEl = document.getElementById("ad-banner"), imgEl = document.getElementById("ad-image"), bodyEl = document.getElementById("ad-body"),
+                      titleEl = document.getElementById("ad-title"), textEl = document.getElementById("ad-text"), counterEl = document.getElementById("ad-counter"),
+                      trackEl = document.getElementById("ad-progress-track"), barEl = document.getElementById("ad-progress-bar");
+                if (!banner || (!banner.text && !banner.image_url && !banner.title)) {{ bannerEl.style.display = "none"; return; }}
+                if (banner.url) bannerEl.href = banner.url; else bannerEl.removeAttribute("href");
+                if (banner.image_url) {{ imgEl.src = banner.image_url; imgEl.style.display = "block"; }} else {{ imgEl.style.display = "none"; imgEl.src = ""; }}
+                titleEl.textContent = banner.title || "GHOSTCORE"; textEl.textContent = banner.text || ""; bodyEl.style.display = "block";
                 if (total > 1) {{
                     const sec = Math.max(2, Number(banner.duration_sec || 8));
-                    counterEl.textContent = `${{index + 1}}/${{total}} • ${{sec}}s`;
-                    counterEl.style.display = "inline-block";
-                    trackEl.style.display = "block";
-
-                    barEl.style.transition = "none";
-                    barEl.style.transform = "scaleX(1)";
-                    void barEl.offsetWidth;
-                    barEl.style.transition = `transform ${{sec}}s linear`;
-                    barEl.style.transform = "scaleX(0)";
-                }} else {{
-                    counterEl.style.display = "none";
-                    trackEl.style.display = "none";
-                }}
-
-                bannerEl.style.display = "block";
-                bannerEl.classList.remove("banner-fade-out");
+                    counterEl.textContent = `${{index + 1}}/${{total}} • ${{sec}}s`; counterEl.style.display = "inline-block"; trackEl.style.display = "block";
+                    barEl.style.transition = "none"; barEl.style.transform = "scaleX(1)"; void barEl.offsetWidth;
+                    barEl.style.transition = `transform ${{sec}}s linear`; barEl.style.transform = "scaleX(0)";
+                }} else {{ counterEl.style.display = "none"; trackEl.style.display = "none"; }}
+                bannerEl.style.display = "block"; bannerEl.classList.remove("banner-fade-out");
             }}
-
             function startBannerRotation(banners) {{
-                if (bannerTimerId) {{
-                    clearTimeout(bannerTimerId);
-                    bannerTimerId = null;
-                }}
-                bannerQueue = Array.isArray(banners) ? banners : [];
-                bannerIndex = 0;
-
+                if (bannerTimerId) {{ clearTimeout(bannerTimerId); bannerTimerId = null; }}
+                bannerQueue = Array.isArray(banners) ? banners : []; bannerIndex = 0;
                 const bannerEl = document.getElementById("ad-banner");
-                if (!bannerQueue.length) {{
-                    bannerEl.style.display = "none";
-                    return;
-                }}
-
+                if (!bannerQueue.length) {{ bannerEl.style.display = "none"; return; }}
                 const step = () => {{
                     const current = bannerQueue[bannerIndex % bannerQueue.length];
                     renderBannerItem(current, bannerIndex % bannerQueue.length, bannerQueue.length);
-
                     if (bannerQueue.length > 1) {{
                         const sec = Math.max(2, Number(current.duration_sec || 8));
-                        bannerTimerId = setTimeout(() => {{
-                            bannerEl.classList.add("banner-fade-out");
-                            setTimeout(() => {{
-                                bannerIndex = (bannerIndex + 1) % bannerQueue.length;
-                                step();
-                            }}, 340);
-                        }}, sec * 1000);
+                        bannerTimerId = setTimeout(() => {{ bannerEl.classList.add("banner-fade-out"); setTimeout(() => {{ bannerIndex = (bannerIndex + 1) % bannerQueue.length; step(); }}, 340); }}, sec * 1000);
                     }}
                 }};
-
                 step();
             }}
-
             function renderPulse(pulse) {{
-                const bar = document.getElementById("live-pulse-bar");
-                const txt = document.getElementById("live-pulse-text");
-                const tag = document.getElementById("live-pulse-tag");
-                if (!bar || !txt || !tag) return;
-                if (!pulse || !pulse.status_text) {{
-                    bar.style.display = "none";
-                    return;
-                }}
+                const bar = document.getElementById("live-pulse-bar"), txt = document.getElementById("live-pulse-text"), tag = document.getElementById("live-pulse-tag");
+                if (!bar || !txt || !tag || !pulse || !pulse.status_text) {{ if (bar) bar.style.display = "none"; return; }}
                 const badge = (pulse.badge_type || "live").toLowerCase();
-                bar.className = "pulse-bar pulse-" + badge;
-                txt.textContent = pulse.status_text;
-                tag.textContent = badge.toUpperCase();
-                bar.style.display = "flex";
+                bar.className = "pulse-bar pulse-" + badge; txt.textContent = pulse.status_text; tag.textContent = badge.toUpperCase(); bar.style.display = "flex";
             }}
-
-            async function refreshPulse() {{
-                try {{
-                    const res = await fetch("/api/pulse", {{ cache: "no-store" }});
-                    if (!res.ok) return;
-                    const data = await res.json();
-                    renderPulse(data.pulse);
-                }} catch (e) {{}}
-            }}
-
-            refreshPulse();
-            setInterval(refreshPulse, 15000);
-
+            async function refreshPulse() {{ try {{ const r = await fetch("/api/pulse", {{ cache: "no-store" }}); if (r.ok) {{ const d = await r.json(); renderPulse(d.pulse); }} }} catch (e) {{}} }}
+            refreshPulse(); setInterval(refreshPulse, 15000);
             {chat_script}
         </script>
     </body>
@@ -1752,7 +1352,7 @@ def home_page(request: Request, error: str = None):
 
 
 @app.post("/register", response_class=HTMLResponse)
-def register_client(request: Request, client_name: str = Form(...)):
+def register_client(request: Request, client_name: str = Form(...), tg_user_id: str = Form("")):
     ip = get_client_ip(request.headers, request.client.host if request.client else None)
     allowed, wait_sec = check_rate_limit(f"register:{ip}", max_attempts=5, window_sec=120, block_sec=300)
     if not allowed:
@@ -1761,6 +1361,8 @@ def register_client(request: Request, client_name: str = Form(...)):
     clean_name = client_name.strip()[:40]
     if not clean_name:
         return RedirectResponse(url="/?error=Введите имя", status_code=303)
+
+    clean_tg_id = int(tg_user_id.strip()) if tg_user_id.strip().isdigit() else None
 
     init_banners_table()
     db = get_db()
@@ -1776,8 +1378,8 @@ def register_client(request: Request, client_name: str = Form(...)):
 
     new_key = str(uuid.uuid4())[:8].upper()
     cursor.execute(
-        "INSERT INTO access_keys (key_code, status, client_name, is_paid) VALUES (?, 'active', ?, 0)",
-        (new_key, clean_name),
+        "INSERT INTO access_keys (key_code, status, client_name, is_paid, tg_user_id) VALUES (?, 'active', ?, 1, ?)",
+        (new_key, clean_name, clean_tg_id),
     )
     db.commit()
     db.close()
@@ -1791,88 +1393,16 @@ def register_client(request: Request, client_name: str = Form(...)):
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>GHOSTCORE | Ваш ключ доступа</title>
         <style>
-            :root {{
-                --bg-main: #060609;
-                --panel-bg: #110b0e;
-                --panel-border: #4a121d;
-                --neon-red: #ff1e42;
-                --neon-red-soft: rgba(255, 30, 66, 0.28);
-                --text-main: #f5f5f7;
-                --text-muted: #9e969b;
-            }}
+            :root {{ --bg-main: #060609; --panel-bg: #110b0e; --panel-border: #4a121d; --neon-red: #ff1e42; --neon-red-soft: rgba(255, 30, 66, 0.28); --text-main: #f5f5f7; --text-muted: #9e969b; }}
             * {{ box-sizing: border-box; }}
-            body {{
-                margin: 0;
-                padding: 14px;
-                min-height: 100vh;
-                background: radial-gradient(circle at top, #18070c 0%, var(--bg-main) 65%);
-                color: var(--text-main);
-                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-            }}
-            .card {{
-                width: 100%;
-                max-width: 400px;
-                background: var(--panel-bg);
-                border: 1.5px solid var(--panel-border);
-                border-radius: 12px;
-                padding: 18px;
-                box-shadow: 0 0 20px var(--neon-red-soft);
-            }}
-            h2 {{
-                margin: 0 0 8px 0;
-                font-size: 16px;
-                text-transform: uppercase;
-                letter-spacing: 1px;
-                color: var(--neon-red);
-            }}
-            p {{
-                margin: 0 0 14px 0;
-                font-size: 12px;
-                color: var(--text-muted);
-                line-height: 1.4;
-            }}
-            .key-box {{
-                background: #090507;
-                border: 1.5px solid var(--neon-red);
-                border-radius: 8px;
-                padding: 12px;
-                text-align: center;
-                font-family: monospace;
-                font-size: 20px;
-                font-weight: 800;
-                letter-spacing: 2px;
-                color: #fff;
-                margin-bottom: 12px;
-                user-select: all;
-            }}
-            .btn {{
-                width: 100%;
-                padding: 11px 14px;
-                border-radius: 8px;
-                border: none;
-                font-size: 12px;
-                font-weight: 800;
-                text-transform: uppercase;
-                letter-spacing: 0.8px;
-                cursor: pointer;
-                text-decoration: none;
-                display: block;
-                text-align: center;
-                margin-top: 8px;
-            }}
-            .btn-red {{
-                background: linear-gradient(135deg, #c71230, var(--neon-red));
-                color: #fff;
-                box-shadow: 0 0 12px var(--neon-red-soft);
-            }}
-            .btn-dark {{
-                background: #180c11;
-                border: 1px solid var(--panel-border);
-                color: var(--text-main);
-            }}
+            body {{ margin: 0; padding: 14px; min-height: 100vh; background: radial-gradient(circle at top, #18070c 0%, var(--bg-main) 65%); color: var(--text-main); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; align-items: center; justify-content: center; }}
+            .card {{ width: 100%; max-width: 400px; background: var(--panel-bg); border: 1.5px solid var(--panel-border); border-radius: 12px; padding: 18px; box-shadow: 0 0 20px var(--neon-red-soft); }}
+            h2 {{ margin: 0 0 8px 0; font-size: 16px; text-transform: uppercase; letter-spacing: 1px; color: var(--neon-red); }}
+            p {{ margin: 0 0 14px 0; font-size: 12px; color: var(--text-muted); line-height: 1.4; }}
+            .key-box {{ background: #090507; border: 1.5px solid var(--neon-red); border-radius: 8px; padding: 12px; text-align: center; font-family: monospace; font-size: 20px; font-weight: 800; letter-spacing: 2px; color: #fff; margin-bottom: 12px; user-select: all; }}
+            .btn {{ width: 100%; padding: 11px 14px; border-radius: 8px; border: none; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; cursor: pointer; text-decoration: none; display: block; text-align: center; margin-top: 8px; }}
+            .btn-red {{ background: linear-gradient(135deg, #c71230, var(--neon-red)); color: #fff; }}
+            .btn-dark {{ background: #180c11; border: 1px solid var(--panel-border); color: var(--text-main); }}
         </style>
     </head>
     <body>
@@ -1887,28 +1417,19 @@ def register_client(request: Request, client_name: str = Form(...)):
         <script>
             function copyKey() {{
                 const keyText = document.getElementById("reg-key").textContent.trim();
-                if (navigator.clipboard) {{
-                    navigator.clipboard.writeText(keyText).catch(() => {{}});
-                }}
+                if (navigator.clipboard) navigator.clipboard.writeText(keyText).catch(() => {{}});
             }}
         </script>
     </body>
     </html>
     """
     resp = HTMLResponse(content=html)
-    resp.set_cookie(
-        key=CLIENT_COOKIE_NAME,
-        value=sign_value(new_key),
-        httponly=True,
-        samesite="lax",
-        secure=IS_HTTPS,
-        path="/",
-    )
+    _set_client_cookie(resp, new_key)
     return resp
 
 
 @app.post("/login")
-def login_client(request: Request, key_code: str = Form(...)):
+def login_client(request: Request, key_code: str = Form(...), tg_user_id: str = Form("")):
     ip = get_client_ip(request.headers, request.client.host if request.client else None)
     bucket = f"client_login:{ip}"
     allowed, wait_sec = check_rate_limit(bucket)
@@ -1920,45 +1441,47 @@ def login_client(request: Request, key_code: str = Form(...)):
     cursor = db.cursor()
     cursor.execute("SELECT * FROM access_keys WHERE key_code = ?", (clean_key,))
     key_row = cursor.fetchone()
-    db.close()
 
     if not key_row:
+        db.close()
         record_failed_attempt(bucket)
         return RedirectResponse(url="/?error=Неверный ключ доступа", status_code=303)
 
     if (key_row["status"] or "").lower() == "banned":
+        db.close()
         record_failed_attempt(bucket)
         return RedirectResponse(url="/?error=Аккаунт заблокирован", status_code=303)
 
+    updates = []
+    params = []
     if key_row["status"] == "free":
-        db = get_db()
-        cursor = db.cursor()
-        cursor.execute("UPDATE access_keys SET status = 'active' WHERE id = ?", (key_row["id"],))
+        updates.append("status = 'active'")
+    if tg_user_id.strip().isdigit():
+        updates.append("tg_user_id = ?")
+        params.append(int(tg_user_id.strip()))
+    if updates:
+        params.append(key_row["id"])
+        cursor.execute(f"UPDATE access_keys SET {', '.join(updates)} WHERE id = ?", tuple(params))
         db.commit()
-        db.close()
+    db.close()
 
     clear_failed_attempts(bucket)
     resp = RedirectResponse(url="/cabinet", status_code=303)
-    resp.set_cookie(
-        key=CLIENT_COOKIE_NAME,
-        value=sign_value(clean_key),
-        httponly=True,
-        samesite="lax",
-        secure=IS_HTTPS,
-        path="/",
-    )
+    _set_client_cookie(resp, clean_key)
     return resp
 
 
 @app.get("/cabinet", response_class=HTMLResponse)
 def client_cabinet(request: Request):
     client_key = get_session_key_from_request(request)
-    if client_key != GUEST_KEY:
-        key_row = get_authorized_client(client_key)
-        if not key_row:
-            resp = RedirectResponse(url="/?error=Аккаунт заблокирован", status_code=303)
-            resp.delete_cookie(key=CLIENT_COOKIE_NAME, path="/")
-            return resp
+    if not client_key:
+        return RedirectResponse(url="/?error=Введите+ключ+или+зарегистрируйтесь", status_code=303)
+
+    key_row = get_authorized_client(client_key)
+    if not key_row:
+        resp = RedirectResponse(url="/?error=Аккаунт заблокирован", status_code=303)
+        resp.delete_cookie(key=CLIENT_COOKIE_NAME, path="/")
+        return resp
 
     with open("index.html", "r", encoding="utf-8") as f:
         return HTMLResponse(content=f.read())
@@ -1991,82 +1514,13 @@ async def start_qr_auth(request: Request):
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <title>GHOSTCORE | QR Авторизация</title>
             <style>
-                :root {{
-                    --bg-color: #050507;
-                    --card-bg: #0f0f13;
-                    --neon-red: #ff1e42;
-                    --neon-red-glow: rgba(255, 30, 66, 0.4);
-                    --border-color: #261118;
-                    --text-main: #f3f4f6;
-                    --text-muted: #9ca3af;
-                }}
-                body {{
-                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-                    background: var(--bg-color);
-                    color: var(--text-main);
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    min-height: 100vh;
-                    margin: 0;
-                    padding: 15px;
-                    box-sizing: border-box;
-                }}
-                .card {{
-                    background: var(--card-bg);
-                    border: 1px solid var(--border-color);
-                    padding: 24px;
-                    border-radius: 12px;
-                    width: 100%;
-                    max-width: 300px;
-                    text-align: center;
-                    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
-                    box-sizing: border-box;
-                }}
-                h3 {{
-                    margin-top: 0;
-                    margin-bottom: 10px;
-                    font-size: 14px;
-                    color: var(--text-main);
-                    letter-spacing: 0.5px;
-                    text-transform: uppercase;
-                }}
-                img {{
-                    background: white;
-                    padding: 8px;
-                    border-radius: 8px;
-                    margin: 10px 0;
-                    width: 160px;
-                    height: 160px;
-                }}
-                .btn-action {{
-                    background: linear-gradient(135deg, #cc1433, #ff1e42);
-                    color: white;
-                    border: none;
-                    padding: 11px;
-                    width: 100%;
-                    border-radius: 8px;
-                    cursor: pointer;
-                    font-weight: bold;
-                    font-size: 12px;
-                    text-transform: uppercase;
-                    letter-spacing: 0.5px;
-                    box-shadow: 0 0 10px var(--neon-red-glow);
-                    text-decoration: none;
-                    display: inline-block;
-                    box-sizing: border-box;
-                    margin-top: 8px;
-                }}
-                .btn-back {{
-                    display: inline-block;
-                    margin-top: 12px;
-                    color: var(--text-muted);
-                    text-decoration: none;
-                    font-size: 11px;
-                    text-transform: uppercase;
-                    letter-spacing: 0.5px;
-                }}
-                .btn-back:hover {{ color: var(--text-main); }}
+                :root {{ --bg-color: #050507; --card-bg: #0f0f13; --neon-red: #ff1e42; --neon-red-glow: rgba(255, 30, 66, 0.4); --border-color: #261118; --text-main: #f3f4f6; --text-muted: #9ca3af; }}
+                body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg-color); color: var(--text-main); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 15px; box-sizing: border-box; }}
+                .card {{ background: var(--card-bg); border: 1px solid var(--border-color); padding: 24px; border-radius: 12px; width: 100%; max-width: 300px; text-align: center; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7); box-sizing: border-box; }}
+                h3 {{ margin-top: 0; margin-bottom: 10px; font-size: 14px; color: var(--text-main); letter-spacing: 0.5px; text-transform: uppercase; }}
+                img {{ background: white; padding: 8px; border-radius: 8px; margin: 10px 0; width: 160px; height: 160px; }}
+                .btn-action {{ background: linear-gradient(135deg, #cc1433, #ff1e42); color: white; border: none; padding: 11px; width: 100%; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 0 10px var(--neon-red-glow); text-decoration: none; display: inline-block; box-sizing: border-box; margin-top: 8px; }}
+                .btn-back {{ display: inline-block; margin-top: 12px; color: var(--text-muted); text-decoration: none; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }}
             </style>
         </head>
         <body>
