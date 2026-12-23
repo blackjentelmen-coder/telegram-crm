@@ -1,7 +1,7 @@
 import asyncio
 import os
 import re
-from telethon import TelegramClient, events, Button, types
+from telethon import TelegramClient, events, Button
 from telethon.sessions import StringSession
 
 from database import (
@@ -77,12 +77,7 @@ def parse_peer_target(raw: str):
 def main_menu_buttons():
     rows = []
     if MINI_APP_URL.startswith("https://"):
-        rows.append([
-            types.KeyboardButtonWebView(
-                text="🚀 Открыть GHOSTCORE",
-                url=MINI_APP_URL,
-            )
-        ])
+        rows.append([Button.url("🚀 Открыть GHOSTCORE", MINI_APP_URL)])
     rows.append([Button.inline("💬 Написать с аккаунта сайта", b"cmd_send_from_acc")])
     rows.append([Button.inline("📱 Аккаунты сайта", b"cmd_accounts")])
     return rows
