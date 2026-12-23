@@ -7,19 +7,47 @@ from telethon.sessions import StringSession
 from database import (
     init_db,
     ensure_bot_schema,
+    get_db,
     get_active_client_tg_accounts,
 )
 
 API_ID = 38977487
 API_HASH = "a6afb062a4c36f6d7b2cb87d27385672"
 BOT_TOKEN = os.getenv("GHOSTCORE_BOT_TOKEN", "ВСТАВЬ_СЮДА_BOT_TOKEN")
-MINI_APP_URL = os.getenv("GHOSTCORE_MINI_APP_URL", "https://example.com").strip()
+MINI_APP_URL = os.getenv(
+    "GHOSTCORE_MINI_APP_URL",
+    "https://estimate-over-below-barely.trycloudflare.com",
+).strip()
 
 init_db()
 ensure_bot_schema()
 
 bot = TelegramClient("ghostcore_bridge_bot", API_ID, API_HASH)
 user_states = {}
+
+
+def fetch_active_accounts():
+    try:
+        rows = get_active_client_tg_accounts("")
+        if rows:
+            return rows
+    except Exception:
+        pass
+
+    db = get_db()
+    try:
+        rows = db.execute(
+            """
+            SELECT id, phone, status, session_string
+            FROM client_tg_accounts
+            WHERE LOWER(COALESCE(status, '')) LIKE '%актив%'
+               OR LOWER(COALESCE(status, '')) = 'active'
+            ORDER BY id DESC
+            """
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        db.close()
 
 
 def parse_peer_target(raw: str):
@@ -58,7 +86,7 @@ async def on_callback(event):
     data = event.data
 
     if data == b"cmd_accounts":
-        accs = get_active_client_tg_accounts("")
+        accs = fetch_active_accounts()
         if not accs:
             await event.respond(
                 "Активных аккаунтов в базе пока нет. Открой мини-приложение и добавь их там.",
@@ -74,7 +102,7 @@ async def on_callback(event):
         return
 
     if data == b"cmd_send_from_acc":
-        accs = get_active_client_tg_accounts("")
+        accs = fetch_active_accounts()
         if not accs:
             await event.respond(
                 "❌ Нет активных аккаунтов. Сначала авторизуй аккаунт в мини-приложении.",
@@ -93,7 +121,7 @@ async def on_callback(event):
 
     if data.startswith(b"pick_acc:"):
         acc_id = int(data.decode().split(":", 1)[1])
-        accs = get_active_client_tg_accounts("")
+        accs = fetch_active_accounts()
         chosen = next((a for a in accs if int(a["id"]) == acc_id), None)
         if not chosen:
             await event.respond("❌ Аккаунт не найден или неактивен.", buttons=main_menu_buttons())
