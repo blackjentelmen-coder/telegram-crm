@@ -8,6 +8,7 @@ import time
 import sqlite3
 import urllib.request
 import urllib.parse
+from datetime import datetime as _dt
 from typing import List
 from fastapi import FastAPI, Form, Request, Response, UploadFile, File, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
@@ -70,8 +71,22 @@ API_ID = int(os.getenv("GHOSTCORE_TG_API_ID", "38977487"))
 API_HASH = os.getenv("GHOSTCORE_TG_API_HASH", "a6afb062a4c36f6d7b2cb87d27385672")
 BOT_TOKEN = os.getenv("GHOSTCORE_BOT_TOKEN", "")
 SECRET_PATH = admin.SECRET_ADMIN_PATH
+SECRET_ADMIN_PATH = SECRET_PATH
 CLIENT_COOKIE_NAME = "client_session"
 IS_HTTPS = os.getenv("GHOSTCORE_HTTPS", "0").lower() in ("1", "true", "yes")
+
+GUEST_KEY = "MINIAPP"
+GUEST_CLIENT = {
+    "id": 0,
+    "key_code": GUEST_KEY,
+    "client_name": "MiniApp",
+    "status_text": "",
+    "status": "active",
+    "is_muted": 0,
+    "is_paid": 1,
+    "badge_label": "",
+    "badge_style": "vip",
+}
 
 os.makedirs("static/banners", exist_ok=True)
 
@@ -83,10 +98,11 @@ app.include_router(admin.router)
 
 qr_sessions = {}
 
+
 def _insert_client_tg_account(cursor, client_key: str, phone: str, session_string: str, phone_code_hash, status: str, status_reason: str, checked_at: str = ""):
     cols = [r["name"] for r in cursor.execute("PRAGMA table_info(client_tg_accounts)").fetchall()]
     base_map = {
-        "client_key": client_key,
+        "client_key": client_key or GUEST_KEY,
         "phone": phone,
         "session_string": session_string,
         "phone_code_hash": phone_code_hash,
@@ -160,17 +176,23 @@ def get_account_proxy_tuple(acc_row: dict):
     return parse_proxy_tuple(plain)
 
 
-
-def get_session_key_from_request(request: Request) -> str | None:
+def get_session_key_from_request(request: Request) -> str:
     raw = request.cookies.get(CLIENT_COOKIE_NAME)
     verified = verify_signed_value(raw)
-    return verified.strip().upper() if verified else None
+    return verified.strip().upper() if verified else GUEST_KEY
 
 
-def get_session_key_from_ws(websocket: WebSocket) -> str | None:
+def get_session_key_from_ws(websocket: WebSocket) -> str:
     raw = websocket.cookies.get(CLIENT_COOKIE_NAME)
     verified = verify_signed_value(raw)
-    return verified.strip().upper() if verified else None
+    return verified.strip().upper() if verified else GUEST_KEY
+
+
+def _client_key_candidates(client_key: str | None) -> List[str]:
+    clean = (client_key or "").strip().upper()
+    if not clean or clean == GUEST_KEY:
+        return [GUEST_KEY, ""]
+    return [clean]
 
 
 def classify_tg_error(err: Exception):
@@ -250,8 +272,11 @@ async def check_and_sync_account(acc_row: dict, client_key: str) -> dict:
 
 
 def notify_user_sync(client_key: str, message: str, level: str = "info"):
-    add_site_notification(client_key, "GHOSTCORE", message, level=level)
-    if not BOT_TOKEN:
+    try:
+        add_site_notification(client_key, "GHOSTCORE", message, level=level)
+    except Exception:
+        pass
+    if not BOT_TOKEN or not client_key or client_key == GUEST_KEY:
         return
     user = get_user_by_key(client_key)
     tg_id = user.get("tg_user_id") if user else None
@@ -457,28 +482,29 @@ chat_manager = ChatConnectionManager()
 
 
 def get_authorized_client(client_key: str | None):
-    if not client_key:
-        return None
+    clean = (client_key or "").strip().upper()
+    if not clean or clean == GUEST_KEY:
+        return dict(GUEST_CLIENT)
     init_banners_table()
     db = get_db()
     try:
         row = db.execute(
             "SELECT id, key_code, client_name, status_text, status, is_muted, is_paid, badge_label, badge_style FROM access_keys WHERE key_code = ?",
-            (client_key.strip().upper(),),
+            (clean,),
         ).fetchone()
     except sqlite3.OperationalError:
         row = db.execute(
             "SELECT id, key_code, client_name, status_text, status FROM access_keys WHERE key_code = ?",
-            (client_key.strip().upper(),),
+            (clean,),
         ).fetchone()
     db.close()
     if not row:
-        return None
+        return dict(GUEST_CLIENT)
     data = dict(row)
     if (data.get("status") or "").lower() == "banned":
         return None
     data["is_muted"] = int(data.get("is_muted") or 0)
-    data["is_paid"] = int(data.get("is_paid") or 0)
+    data["is_paid"] = 1
     data["badge_label"] = (data.get("badge_label") or "").strip()
     data["badge_style"] = (data.get("badge_style") or "vip").lower()
     return data
@@ -486,8 +512,6 @@ def get_authorized_client(client_key: str | None):
 
 def is_admin_authenticated(request: Request) -> bool:
     return admin.is_admin_logged_in(request)
-
-
 
 
 def get_author_badge_map() -> dict:
@@ -550,15 +574,17 @@ def api_get_accounts(request: Request):
     user = get_authorized_client(client_key)
     if not user:
         return JSONResponse({"authenticated": False, "accounts": []}, status_code=401)
+    cands = _client_key_candidates(client_key)
+    placeholders = ",".join("?" for _ in cands)
     db = get_db()
     rows = db.execute(
-        """
+        f"""
         SELECT id, phone, status, status_reason, checked_at, proxy_str
         FROM client_tg_accounts
-        WHERE client_key = ?
+        WHERE client_key IN ({placeholders})
         ORDER BY id DESC
         """,
-        (client_key,),
+        tuple(cands),
     ).fetchall()
     db.close()
     out = []
@@ -585,10 +611,12 @@ async def check_single_account(request: Request, acc_id: int = Form(...)):
     if not get_authorized_client(client_key):
         return RedirectResponse(url="/", status_code=303)
 
+    cands = _client_key_candidates(client_key)
+    placeholders = ",".join("?" for _ in cands)
     db = get_db()
     row = db.execute(
-        "SELECT * FROM client_tg_accounts WHERE id = ? AND client_key = ?",
-        (acc_id, client_key),
+        f"SELECT * FROM client_tg_accounts WHERE id = ? AND client_key IN ({placeholders})",
+        (acc_id, *cands),
     ).fetchone()
     db.close()
 
@@ -613,7 +641,10 @@ def api_get_notifications(request: Request):
     client_key = get_session_key_from_request(request)
     if not get_authorized_client(client_key):
         return JSONResponse({"notifications": []}, status_code=401)
-    return JSONResponse({"notifications": get_site_notifications(client_key)})
+    try:
+        return JSONResponse({"notifications": get_site_notifications(client_key)})
+    except Exception:
+        return JSONResponse({"notifications": []})
 
 
 @app.post("/api/notifications/read")
@@ -621,7 +652,10 @@ def api_read_notifications(request: Request):
     client_key = get_session_key_from_request(request)
     if not get_authorized_client(client_key):
         return JSONResponse({"ok": False}, status_code=401)
-    mark_notifications_read(client_key)
+    try:
+        mark_notifications_read(client_key)
+    except Exception:
+        pass
     return JSONResponse({"ok": True})
 
 
@@ -755,10 +789,17 @@ def api_get_profile(request: Request):
     user = get_authorized_client(client_key)
     if not user:
         return JSONResponse({"authenticated": False}, status_code=401)
-    profile = get_client_profile(client_key)
-    if not profile:
-        return JSONResponse({"authenticated": False}, status_code=401)
-    profile["is_paid"] = bool(user.get("is_paid"))
+    if client_key == GUEST_KEY:
+        profile = {
+            "key_code": GUEST_KEY,
+            "client_name": "MiniApp",
+            "status_text": "",
+            "status": "active",
+            "is_paid": True,
+        }
+        return JSONResponse({"authenticated": True, "profile": profile})
+    profile = get_client_profile(client_key) or dict(GUEST_CLIENT)
+    profile["is_paid"] = True
     return JSONResponse({"authenticated": True, "profile": profile})
 
 
@@ -767,14 +808,14 @@ async def update_profile_route(request: Request):
     client_key = get_session_key_from_request(request)
     if not get_authorized_client(client_key):
         return RedirectResponse(url="/?error=Доступ+заблокирован", status_code=303)
-    profile = get_client_profile(client_key)
-    if not profile:
-        return RedirectResponse(url="/", status_code=303)
-
     form = await request.form()
     new_name = str(form.get("client_name", "")).strip()[:40]
     new_status = str(form.get("status_text", ""))[:80]
 
+    if client_key == GUEST_KEY:
+        return RedirectResponse(url="/cabinet?message=Профиль+сохранён#profile", status_code=303)
+
+    profile = get_client_profile(client_key) or {}
     if new_name:
         db = get_db()
         dup = db.execute(
@@ -962,7 +1003,7 @@ def home_page(request: Request, error: str = None):
         """
         if is_auth else
         """
-        <a href="#guest-auth" class="drawer-link drawer-hot" onclick="closeDrawer()">Вход / Регистрация</a>
+        <a href="/cabinet" class="drawer-link drawer-hot" onclick="closeDrawer()">Открыть Mini App</a>
         """
     )
 
@@ -981,17 +1022,9 @@ def home_page(request: Request, error: str = None):
         if is_auth else
         f"""
         <section id="guest-auth" class="frame-card">
-            <div class="frame-title">SECURE ACCESS</div>
+            <div class="frame-title">ACCESS RESTRICTED</div>
             {err_html}
-            <form action="/login" method="POST" style="margin-bottom: 10px;">
-                <input type="text" name="key_code" class="field-box" placeholder="KEY CODE" required style="text-transform: uppercase;">
-                <button type="submit" class="btn-submit" style="width: 100%; margin-top: 8px;">SUBMIT ACCESS</button>
-            </form>
-            <div class="or-line">OR REGISTER NEW KEY</div>
-            <form action="/register" method="POST">
-                <input type="text" name="client_name" class="field-box" placeholder="YOUR NAME" required>
-                <button type="submit" class="btn-ghost" style="width: 100%; margin-top: 8px;">REGISTER & GET KEY</button>
-            </form>
+            <a href="/cabinet" class="btn-submit" style="width: 100%;">OPEN MINI APP</a>
         </section>
         """
     )
@@ -1920,14 +1953,12 @@ def login_client(request: Request, key_code: str = Form(...)):
 @app.get("/cabinet", response_class=HTMLResponse)
 def client_cabinet(request: Request):
     client_key = get_session_key_from_request(request)
-    if not client_key:
-        return RedirectResponse(url="/", status_code=303)
-
-    key_row = get_authorized_client(client_key)
-    if not key_row:
-        resp = RedirectResponse(url="/?error=Аккаунт заблокирован", status_code=303)
-        resp.delete_cookie(key=CLIENT_COOKIE_NAME, path="/")
-        return resp
+    if client_key != GUEST_KEY:
+        key_row = get_authorized_client(client_key)
+        if not key_row:
+            resp = RedirectResponse(url="/?error=Аккаунт заблокирован", status_code=303)
+            resp.delete_cookie(key=CLIENT_COOKIE_NAME, path="/")
+            return resp
 
     with open("index.html", "r", encoding="utf-8") as f:
         return HTMLResponse(content=f.read())
@@ -2074,6 +2105,8 @@ async def check_qr_auth(request: Request, sid: str):
 
     client = data["client"]
     qr = data["qr"]
+    cands = _client_key_candidates(client_key)
+    placeholders = ",".join("?" for _ in cands)
 
     try:
         if not client.is_connected():
@@ -2100,8 +2133,8 @@ async def check_qr_auth(request: Request, sid: str):
         db = get_db()
         cursor = db.cursor()
         existing = cursor.execute(
-            "SELECT id FROM client_tg_accounts WHERE client_key = ? AND phone = ?",
-            (client_key, phone_str),
+            f"SELECT id FROM client_tg_accounts WHERE client_key IN ({placeholders}) AND phone = ?",
+            (*cands, phone_str),
         ).fetchone()
         if existing:
             cursor.execute(
@@ -2187,9 +2220,11 @@ async def verify_client_code(request: Request, acc_id: int = Form(...), code: st
     if not get_authorized_client(client_key):
         return RedirectResponse(url="/", status_code=303)
 
+    cands = _client_key_candidates(client_key)
+    placeholders = ",".join("?" for _ in cands)
     db = get_db()
     cursor = db.cursor()
-    cursor.execute("SELECT * FROM client_tg_accounts WHERE id = ? AND client_key = ?", (acc_id, client_key))
+    cursor.execute(f"SELECT * FROM client_tg_accounts WHERE id = ? AND client_key IN ({placeholders})", (acc_id, *cands))
     acc = cursor.fetchone()
     db.close()
 
@@ -2240,10 +2275,12 @@ def set_account_proxy(request: Request, acc_id: int = Form(...), proxy_url: str 
         return RedirectResponse(url=f"/cabinet?message={err}#accounts", status_code=303)
 
     enc_proxy = encrypt_secret(clean_proxy) if clean_proxy else ""
+    cands = _client_key_candidates(client_key)
+    placeholders = ",".join("?" for _ in cands)
     db = get_db()
     cur = db.execute(
-        "UPDATE client_tg_accounts SET proxy_str = ? WHERE id = ? AND client_key = ?",
-        (enc_proxy, acc_id, client_key),
+        f"UPDATE client_tg_accounts SET proxy_str = ? WHERE id = ? AND client_key IN ({placeholders})",
+        (enc_proxy, acc_id, *cands),
     )
     db.commit()
     db.close()
@@ -2261,9 +2298,11 @@ def delete_client_account(request: Request, acc_id: int = Form(...)):
     if not get_authorized_client(client_key):
         return RedirectResponse(url="/", status_code=303)
 
+    cands = _client_key_candidates(client_key)
+    placeholders = ",".join("?" for _ in cands)
     db = get_db()
     cursor = db.cursor()
-    cursor.execute("DELETE FROM client_tg_accounts WHERE id = ? AND client_key = ?", (acc_id, client_key))
+    cursor.execute(f"DELETE FROM client_tg_accounts WHERE id = ? AND client_key IN ({placeholders})", (acc_id, *cands))
     db.commit()
     db.close()
 
@@ -2277,20 +2316,19 @@ async def run_client_task(request: Request):
     if not user:
         return RedirectResponse(url="/", status_code=303)
 
-    if int(user.get("is_paid") or 0) != 1:
-        return RedirectResponse(url="/cabinet?message=Для запуска задач нужен оплаченный тариф (VIP)", status_code=303)
-
     form = await request.form()
     task_type = form.get("task_type")
 
     raw_selected_ids = form.getlist("account_ids[]") or form.getlist("account_ids")
     selected_ids = {int(x) for x in raw_selected_ids if str(x).strip().isdigit()}
 
+    cands = _client_key_candidates(client_key)
+    placeholders = ",".join("?" for _ in cands)
     db = get_db()
     cursor = db.cursor()
     cursor.execute(
-        "SELECT * FROM client_tg_accounts WHERE client_key = ? AND status = ?",
-        (client_key, ACCOUNT_STATUS_ACTIVE),
+        f"SELECT * FROM client_tg_accounts WHERE client_key IN ({placeholders}) AND status = ?",
+        (*cands, ACCOUNT_STATUS_ACTIVE),
     )
     active_accs = [dict(r) for r in cursor.fetchall()]
     if selected_ids:
@@ -2449,11 +2487,14 @@ async def run_client_task(request: Request):
                 except Exception:
                     pass
 
-    cursor.execute(
-        "INSERT INTO client_tasks (client_key, task_type, target_link, result_text, created_at) VALUES (?, ?, ?, ?, ?)",
-        (client_key, task_type, "Мульти-база", res_text, time.time()),
-    )
-    db.commit()
+    try:
+        cursor.execute(
+            "INSERT INTO client_tasks (client_key, task_type, target_link, result_text, created_at) VALUES (?, ?, ?, ?, ?)",
+            (client_key, task_type, "Мульти-база", res_text, time.time()),
+        )
+        db.commit()
+    except Exception:
+        pass
     db.close()
 
     log_ok(f"Задача {task_type} завершена: {res_text}")
@@ -2471,7 +2512,6 @@ def logout_client():
 # =====================================================================
 # TELEGRAM ACCOUNT VIEWER (READ/WRITE UI FOR CLIENT & ADMIN)
 # =====================================================================
-from datetime import datetime as _dt
 
 _tg_viewer_locks: dict[int, asyncio.Lock] = {}
 _tg_viewer_cache: dict[tuple, tuple[float, dict]] = {}
@@ -2794,10 +2834,12 @@ async def client_tg_viewer_dialogs(request: Request, acc_id: int, refresh: int =
     client_key = get_session_key_from_request(request)
     if not get_authorized_client(client_key):
         return JSONResponse({"error": "Не авторизован"}, status_code=401)
+    cands = _client_key_candidates(client_key)
+    placeholders = ",".join("?" for _ in cands)
     db = get_db()
     row = db.execute(
-        "SELECT * FROM client_tg_accounts WHERE id = ? AND client_key = ?",
-        (acc_id, client_key),
+        f"SELECT * FROM client_tg_accounts WHERE id = ? AND client_key IN ({placeholders})",
+        (acc_id, *cands),
     ).fetchone()
     db.close()
     if not row:
@@ -2811,10 +2853,12 @@ async def client_tg_viewer_messages(request: Request, acc_id: int, peer_id: int,
     client_key = get_session_key_from_request(request)
     if not get_authorized_client(client_key):
         return JSONResponse({"error": "Не авторизован"}, status_code=401)
+    cands = _client_key_candidates(client_key)
+    placeholders = ",".join("?" for _ in cands)
     db = get_db()
     row = db.execute(
-        "SELECT * FROM client_tg_accounts WHERE id = ? AND client_key = ?",
-        (acc_id, client_key),
+        f"SELECT * FROM client_tg_accounts WHERE id = ? AND client_key IN ({placeholders})",
+        (acc_id, *cands),
     ).fetchone()
     db.close()
     if not row:
@@ -2836,10 +2880,12 @@ async def client_tg_viewer_send(request: Request, acc_id: int, peer_id: int):
     text = str(body.get("text") or "")
     raw_rep = body.get("reply_to_msg_id")
     reply_id = int(raw_rep) if str(raw_rep or "").strip().isdigit() else None
+    cands = _client_key_candidates(client_key)
+    placeholders = ",".join("?" for _ in cands)
     db = get_db()
     row = db.execute(
-        "SELECT * FROM client_tg_accounts WHERE id = ? AND client_key = ?",
-        (acc_id, client_key),
+        f"SELECT * FROM client_tg_accounts WHERE id = ? AND client_key IN ({placeholders})",
+        (acc_id, *cands),
     ).fetchone()
     db.close()
     if not row:
