@@ -1,7 +1,7 @@
 import asyncio
 import os
 import re
-from telethon import TelegramClient, events, Button
+from telethon import TelegramClient, events, Button, types
 from telethon.sessions import StringSession
 
 from database import (
@@ -10,13 +10,14 @@ from database import (
     get_db,
     get_active_client_tg_accounts,
 )
+from security import decrypt_secret
 
-API_ID = 38977487
-API_HASH = "a6afb062a4c36f6d7b2cb87d27385672"
+API_ID = int(os.getenv("GHOSTCORE_TG_API_ID", "38977487"))
+API_HASH = os.getenv("GHOSTCORE_TG_API_HASH", "a6afb062a4c36f6d7b2cb87d27385672")
 BOT_TOKEN = os.getenv("GHOSTCORE_BOT_TOKEN", "ВСТАВЬ_СЮДА_BOT_TOKEN")
 MINI_APP_URL = os.getenv(
     "GHOSTCORE_MINI_APP_URL",
-    "https://estimate-over-below-barely.trycloudflare.com",
+    "https://estimate-over-below-barely.trycloudflare.com/cabinet",
 ).strip()
 
 init_db()
@@ -26,11 +27,22 @@ bot = TelegramClient("ghostcore_bridge_bot", API_ID, API_HASH)
 user_states = {}
 
 
+def _unlock_session(raw: str) -> str:
+    val = (raw or "").strip()
+    if not val:
+        return ""
+    try:
+        dec = decrypt_secret(val)
+        return (dec or val).strip()
+    except Exception:
+        return val
+
+
 def fetch_active_accounts():
     try:
         rows = get_active_client_tg_accounts("")
         if rows:
-            return rows
+            return [dict(r) for r in rows]
     except Exception:
         pass
 
@@ -65,7 +77,12 @@ def parse_peer_target(raw: str):
 def main_menu_buttons():
     rows = []
     if MINI_APP_URL.startswith("https://"):
-        rows.append([Button.url("🚀 Открыть GHOSTCORE", MINI_APP_URL)])
+        rows.append([
+            types.KeyboardButtonWebView(
+                text="🚀 Открыть GHOSTCORE",
+                url=MINI_APP_URL,
+            )
+        ])
     rows.append([Button.inline("💬 Написать с аккаунта сайта", b"cmd_send_from_acc")])
     rows.append([Button.inline("📱 Аккаунты сайта", b"cmd_accounts")])
     return rows
@@ -73,6 +90,7 @@ def main_menu_buttons():
 
 @bot.on(events.NewMessage(pattern=r"^/start(?:\s+(.+))?$"))
 async def on_start(event):
+    user_states.pop(event.sender_id, None)
     await event.respond(
         "👋 **GHOSTCORE** готов.\n"
         "Открывай мини-приложение по кнопке ниже или через меню бота.",
@@ -83,7 +101,7 @@ async def on_start(event):
 @bot.on(events.CallbackQuery)
 async def on_callback(event):
     tg_id = event.sender_id
-    data = event.data
+    data = event.data or b""
 
     if data == b"cmd_accounts":
         accs = fetch_active_accounts()
@@ -96,7 +114,7 @@ async def on_callback(event):
             return
         lines = ["📱 **Активные аккаунты:**\n"]
         for idx, a in enumerate(accs, start=1):
-            lines.append(f"{idx}. `{a['phone']}` — {a['status']}")
+            lines.append(f"{idx}. `{a.get('phone', '—')}` — {a.get('status', 'active')}")
         await event.respond("\n".join(lines), buttons=main_menu_buttons())
         await event.answer()
         return
@@ -112,15 +130,27 @@ async def on_callback(event):
             return
 
         btns = [
-            [Button.inline(f"📤 {a['phone']}", f"pick_acc:{a['id']}".encode())]
+            [Button.inline(f"📤 {a.get('phone', a['id'])}", f"pick_acc:{a['id']}".encode())]
             for a in accs
         ]
+        btns.append([Button.inline("⬅️ Назад", b"cmd_back")])
         await event.respond("Выбери аккаунт для отправки:", buttons=btns)
         await event.answer()
         return
 
+    if data == b"cmd_back":
+        user_states.pop(tg_id, None)
+        await event.respond("Главное меню:", buttons=main_menu_buttons())
+        await event.answer()
+        return
+
     if data.startswith(b"pick_acc:"):
-        acc_id = int(data.decode().split(":", 1)[1])
+        try:
+            acc_id = int(data.decode().split(":", 1)[1])
+        except Exception:
+            await event.answer("Некорректный ID", alert=True)
+            return
+
         accs = fetch_active_accounts()
         chosen = next((a for a in accs if int(a["id"]) == acc_id), None)
         if not chosen:
@@ -133,11 +163,13 @@ async def on_callback(event):
             "acc": chosen,
         }
         await event.respond(
-            f"Аккаунт `{chosen['phone']}`.\n"
+            f"Аккаунт `{chosen.get('phone', acc_id)}`.\n"
             f"Отправь `@username`, ID или ссылку `https://t.me/...` получателя:"
         )
         await event.answer()
         return
+
+    await event.answer()
 
 
 @bot.on(events.NewMessage)
@@ -164,26 +196,27 @@ async def on_text_message(event):
         return
 
     if state and state.get("step") == "awaiting_msg_body":
-        acc = state.get("acc")
+        acc = state.get("acc") or {}
         peer = state.get("peer")
         user_states.pop(tg_id, None)
 
-        if not acc or not acc.get("session_string"):
+        session_str = _unlock_session(acc.get("session_string") or "")
+        if not session_str:
             await event.respond("❌ Сессия аккаунта недоступна.", buttons=main_menu_buttons())
             return
 
-        client = TelegramClient(StringSession(acc["session_string"]), API_ID, API_HASH)
+        client = TelegramClient(StringSession(session_str), API_ID, API_HASH)
         try:
             await client.connect()
             if not await client.is_user_authorized():
                 await event.respond(
-                    f"❌ Аккаунт `{acc['phone']}` не авторизован.",
+                    f"❌ Аккаунт `{acc.get('phone', acc.get('id'))}` не авторизован.",
                     buttons=main_menu_buttons(),
                 )
                 return
             await client.send_message(peer, text)
             await event.respond(
-                f"✅ Отправлено от `{acc['phone']}` для `{peer}`.",
+                f"✅ Отправлено от `{acc.get('phone', acc.get('id'))}` для `{peer}`.",
                 buttons=main_menu_buttons(),
             )
         except Exception as e:
