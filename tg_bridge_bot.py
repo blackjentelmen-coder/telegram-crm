@@ -38,9 +38,37 @@ def _unlock_session(raw: str) -> str:
         return val
 
 
-def fetch_active_accounts():
+def resolve_client_key_by_tg_id(tg_user_id: int) -> str | None:
+    db = get_db()
     try:
-        rows = get_active_client_tg_accounts("")
+        row = db.execute(
+            """
+            SELECT key_code
+            FROM access_keys
+            WHERE tg_user_id = ?
+              AND LOWER(COALESCE(status, '')) != 'banned'
+            ORDER BY id DESC
+            LIMIT 1
+            """,
+            (int(tg_user_id),),
+        ).fetchone()
+        if not row:
+            return None
+        key = (row["key_code"] or "").strip().upper()
+        return key or None
+    except Exception:
+        return None
+    finally:
+        db.close()
+
+
+def fetch_active_accounts(tg_user_id: int):
+    client_key = resolve_client_key_by_tg_id(tg_user_id)
+    if not client_key:
+        return []
+
+    try:
+        rows = get_active_client_tg_accounts(client_key)
         if rows:
             return [dict(r) for r in rows]
     except Exception:
@@ -52,10 +80,14 @@ def fetch_active_accounts():
             """
             SELECT id, phone, status, session_string
             FROM client_tg_accounts
-            WHERE LOWER(COALESCE(status, '')) LIKE '%актив%'
-               OR LOWER(COALESCE(status, '')) = 'active'
+            WHERE UPPER(COALESCE(client_key, '')) = ?
+              AND (
+                LOWER(COALESCE(status, '')) LIKE '%актив%'
+                OR LOWER(COALESCE(status, '')) = 'active'
+              )
             ORDER BY id DESC
-            """
+            """,
+            (client_key,),
         ).fetchall()
         return [dict(r) for r in rows]
     finally:
@@ -99,10 +131,10 @@ async def on_callback(event):
     data = event.data or b""
 
     if data == b"cmd_accounts":
-        accs = fetch_active_accounts()
+        accs = fetch_active_accounts(tg_id)
         if not accs:
             await event.respond(
-                "Активных аккаунтов в базе пока нет. Открой мини-приложение и добавь их там.",
+                "К твоему Telegram не привязан ключ с активными аккаунтами. Открой мини-приложение или привяжи ключ.",
                 buttons=main_menu_buttons(),
             )
             await event.answer()
@@ -115,10 +147,10 @@ async def on_callback(event):
         return
 
     if data == b"cmd_send_from_acc":
-        accs = fetch_active_accounts()
+        accs = fetch_active_accounts(tg_id)
         if not accs:
             await event.respond(
-                "❌ Нет активных аккаунтов. Сначала авторизуй аккаунт в мини-приложении.",
+                "❌ Нет активных аккаунтов для твоего ключа. Сначала авторизуй аккаунт в мини-приложении.",
                 buttons=main_menu_buttons(),
             )
             await event.answer()
@@ -146,10 +178,10 @@ async def on_callback(event):
             await event.answer("Некорректный ID", alert=True)
             return
 
-        accs = fetch_active_accounts()
+        accs = fetch_active_accounts(tg_id)
         chosen = next((a for a in accs if int(a["id"]) == acc_id), None)
         if not chosen:
-            await event.respond("❌ Аккаунт не найден или неактивен.", buttons=main_menu_buttons())
+            await event.respond("❌ Аккаунт не найден, неактивен или принадлежит другому ключу.", buttons=main_menu_buttons())
             await event.answer()
             return
 
@@ -194,6 +226,11 @@ async def on_text_message(event):
         acc = state.get("acc") or {}
         peer = state.get("peer")
         user_states.pop(tg_id, None)
+
+        allowed_accs = fetch_active_accounts(tg_id)
+        if not any(int(a["id"]) == int(acc.get("id", -1)) for a in allowed_accs):
+            await event.respond("❌ Доступ к выбранному аккаунту потерян.", buttons=main_menu_buttons())
+            return
 
         session_str = _unlock_session(acc.get("session_string") or "")
         if not session_str:
